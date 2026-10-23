@@ -98,14 +98,9 @@ Dialog {
             Repeater {
                 model: [{ "value": 1, "text": qsTr("Forward") }, { "value": -1, "text": qsTr("Reverse") },
                         { "value": 0, "text": qsTr("None") }]
-                delegate: Button {
+                delegate: ThemedButton {
                     text: modelData.text
-                    checkable: true
-                    checked: dialog.strand === modelData.value
-                    flat: !checked
-                    highlighted: checked
-                    Material.foreground: checked ? theme.accentForeground : undefined
-                    Material.roundedScale: theme.radius
+                    primary: dialog.strand === modelData.value
                     onClicked: dialog.strand = modelData.value
                 }
             }
@@ -135,17 +130,13 @@ Dialog {
     onOpened: previousType = typeBox.currentText
 
     footer: DialogButtonBox {
-        Button {
+        ThemedButton {
             text: qsTr("Cancel")
-            flat: true
-            Material.roundedScale: theme.radius
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
         }
-        Button {
+        ThemedButton {
             text: dialog.index < 0 ? qsTr("Add") : qsTr("Save")
-            Material.background: theme.accent
-            Material.foreground: theme.accentForeground
-            Material.roundedScale: theme.radius
+            primary: true
             DialogButtonBox.buttonRole: DialogButtonBox.ApplyRole
             onClicked: dialog.apply()
         }

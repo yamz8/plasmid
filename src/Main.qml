@@ -9,7 +9,7 @@ ApplicationWindow {
     width: 1240
     height: 860
     minimumWidth: 760
-    minimumHeight: 560
+    minimumHeight: 420
     visible: true
     title: backend.hasSequence ? (backend.dirty ? "• " : "") + backend.name + " — Plasmid" : "Plasmid"
     color: "#0e0e10"
@@ -29,6 +29,12 @@ ApplicationWindow {
     readonly property color panelColor: "#16161a"
     readonly property color lineColor: "#27272d"
     readonly property color mutedColor: "#8b919a"
+    // The map keeps at least this much height; the sequence strip shows only
+    // in what is left over, and shrinks to its position line otherwise.
+    readonly property int mapMinimumHeight: 300
+    readonly property int stripHeight: 140
+    readonly property bool stripFits: content.height - header.height - errorBanner.Layout.preferredHeight
+                                      - searchBar.Layout.preferredHeight - stripHeight >= mapMinimumHeight
 
     function formatNumber(value) {
         // Reading the language re-runs bindings when it changes.
@@ -133,11 +139,13 @@ ApplicationWindow {
         }
 
         ColumnLayout {
+            id: content
             anchors.fill: parent
             spacing: 0
 
             // Header: what is open, and the few actions worth a button.
             Rectangle {
+                id: header
                 Layout.fillWidth: true
                 Layout.preferredHeight: 52
                 color: win.panelColor
@@ -202,6 +210,7 @@ ApplicationWindow {
 
             // Problems are said in the window, not swallowed.
             Rectangle {
+                id: errorBanner
                 Layout.fillWidth: true
                 visible: backend.error !== ""
                 Layout.preferredHeight: visible ? errorText.implicitHeight + 20 : 0
@@ -267,11 +276,10 @@ ApplicationWindow {
                             text: qsTr("Or drop one here.")
                             color: win.mutedColor
                         }
-                        Button {
+                        ThemedButton {
                             Layout.alignment: Qt.AlignHCenter
                             text: qsTr("Open…")
-                            highlighted: true
-                            Material.foreground: theme.accentForeground
+                            primary: true
                             onClicked: backend.openDialog()
                         }
                     }
@@ -301,6 +309,7 @@ ApplicationWindow {
 
             // Search for a motif or primer on both strands.
             Rectangle {
+                id: searchBar
                 Layout.fillWidth: true
                 Layout.preferredHeight: visible ? 76 : 0
                 visible: win.searching && backend.hasSequence
@@ -340,9 +349,8 @@ ApplicationWindow {
             // Both strands around the cursor.
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: visible ? 140 : 0
-                // A short window keeps its height for the map.
-                visible: win.stripVisible && backend.hasSequence && win.height >= 520
+                Layout.preferredHeight: visible ? (win.stripFits ? win.stripHeight : 26) : 0
+                visible: win.stripVisible && backend.hasSequence
                 color: "#121215"
                 Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: win.lineColor }
 
@@ -362,12 +370,14 @@ ApplicationWindow {
                     anchors.topMargin: 8
                     color: win.mutedColor
                     font.pixelSize: 12
-                    text: backend.status
+                    text: backend.status !== "" || win.stripFits ? backend.status
+                          : qsTr("Make the window taller to see the sequence")
                     elide: Text.ElideLeft
                     width: parent.width / 2
                     horizontalAlignment: Text.AlignRight
                 }
                 SequenceStrip {
+                    visible: win.stripFits
                     anchors.fill: parent
                     anchors.topMargin: 26
                     document: backend
@@ -403,23 +413,17 @@ ApplicationWindow {
         }
 
         footer: DialogButtonBox {
-            Button {
+            ThemedButton {
                 text: qsTr("Discard")
-                flat: true
-                Material.roundedScale: theme.radius
                 DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
             }
-            Button {
+            ThemedButton {
                 text: qsTr("Cancel")
-                flat: true
-                Material.roundedScale: theme.radius
                 DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
             }
-            Button {
+            ThemedButton {
                 text: qsTr("Save")
-                Material.background: theme.accent
-                Material.foreground: theme.accentForeground
-                Material.roundedScale: theme.radius
+                primary: true
                 DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
             }
             onDiscarded: { confirmDialog.close(); win.run(win.pendingAction) }

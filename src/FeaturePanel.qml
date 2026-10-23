@@ -96,17 +96,13 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        Button {
+        ThemedButton {
             text: qsTr("Edit")
-            highlighted: true
-            Material.foreground: theme.accentForeground
-            Material.roundedScale: theme.radius
+            primary: true
             onClicked: panel.editRequested()
         }
-        Button {
+        ThemedButton {
             text: qsTr("Delete")
-            flat: true
-            Material.roundedScale: theme.radius
             onClicked: backend.removeFeature(backend.selected)
         }
     }

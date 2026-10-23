@@ -5,6 +5,7 @@
         <file alias="EnzymePanel.qml">EnzymePanel.qml</file>
         <file alias="FeatureDialog.qml">FeatureDialog.qml</file>
         <file alias="HelpOverlay.qml">HelpOverlay.qml</file>
+        <file alias="ThemedButton.qml">ThemedButton.qml</file>
         <file alias="skill.md">skill.md</file>
         <file alias="i18n/en.json">i18n/en.json</file>
         <file alias="i18n/da.json">i18n/da.json</file>
