@@ -84,6 +84,14 @@ private:
 
     bool readNumber(int *value) {
         take("<") || take(">");
+        if (take("one-of(")) {
+            // One of several possible ends: take the first.
+            if (!readNumber(value))
+                return false;
+            while (m_pos < m_text.size() && m_text[m_pos] != ')')
+                ++m_pos;
+            return take(")");
+        }
         const int begin = m_pos;
         while (m_pos < m_text.size() && m_text[m_pos].isDigit())
             ++m_pos;
@@ -127,7 +135,8 @@ private:
                 node->ranges << child.ranges;
             return true;
         }
-        if (m_pos < m_text.size() && !m_text[m_pos].isDigit() && m_text[m_pos] != '<' && m_text[m_pos] != '>') {
+        if (m_pos < m_text.size() && !m_text[m_pos].isDigit() && m_text[m_pos] != '<' && m_text[m_pos] != '>' &&
+            !m_text.mid(m_pos).startsWith("one-of(")) {
             m_error = m_text.mid(m_pos).contains(':')
                 ? QStringLiteral("Locations in other records are not supported: %1").arg(m_text)
                 : QString();
@@ -520,8 +529,15 @@ ParseResult parseGenBank(const QString &text) {
                     plasmid.molecule = token;
             }
             if (!tokens.join(' ').contains(QRegularExpression("\\b(circular|linear)\\b",
-                                                              QRegularExpression::CaseInsensitiveOption)))
-                result.problems << Problem{number, false, "LOCUS gives no topology; treating the sequence as circular"};
+                                                              QRegularExpression::CaseInsensitiveOption))) {
+                // An RNA, such as an mRNA record, is never a circle.
+                if (plasmid.molecule.contains("RNA")) {
+                    plasmid.circular = false;
+                } else {
+                    result.problems << Problem{number, false,
+                                               "LOCUS gives no topology; treating the sequence as circular"};
+                }
+            }
             // Division and date are the last two tokens when present.
             static const QRegularExpression date("^\\d{1,2}-[A-Z]{3}-\\d{4}$");
             if (tokens.size() >= 2 && date.match(tokens.last()).hasMatch() && tokens.size() >= 3)
@@ -630,11 +646,29 @@ ParseResult parseGenBank(const QString &text) {
     if (plasmid.name.isEmpty())
         plasmid.name = "Untitled";
 
+    // Some exporters write a plasmid as linear yet keep its features that
+    // run across the origin; those only make sense on a circle.
+    if (!plasmid.circular) {
+        for (const auto &item : pending) {
+            QList<Range> ranges;
+            int strand = 1;
+            QString error;
+            if (!parseLocation(item.location, sequence.size(), false, &ranges, &strand, &error) &&
+                parseLocation(item.location, sequence.size(), true, &ranges, &strand, &error)) {
+                plasmid.circular = true;
+                result.problems << Problem{item.line, false,
+                                           "A feature runs across the origin, so the sequence is read as circular"};
+                break;
+            }
+        }
+    }
     for (auto &item : pending) {
         QString error;
         int strand = 1;
+        // One location this reader can't follow loses that feature, not the file.
         if (!parseLocation(item.location, sequence.size(), plasmid.circular, &item.feature.ranges, &strand, &error)) {
-            result.problems << Problem{item.line, true, QStringLiteral("%1: %2").arg(item.feature.type, error)};
+            result.problems << Problem{item.line, false,
+                                       QStringLiteral("Left out a %1: %2").arg(item.feature.type, error)};
             continue;
         }
         item.feature.strand = strand;
@@ -686,6 +720,16 @@ ParseResult parseSequence(const QByteArray &data) {
         return parseFasta(text);
     if (start.startsWith("LOCUS"))
         return parseGenBank(text);
+    // A GenBank release file opens with its own header before the first record.
+    static const QRegularExpression locus("^LOCUS ", QRegularExpression::MultilineOption);
+    if (const auto match = locus.match(text.left(100000)); match.hasMatch()) {
+        ParseResult result = parseGenBank(text.mid(match.capturedStart()));
+        const int skipped = int(text.left(match.capturedStart()).count('\n'));
+        for (auto &problem : result.problems)
+            if (problem.line > 0)
+                problem.line += skipped;
+        return result;
+    }
     ParseResult result;
     result.problems << Problem{1, true, start.isEmpty() ? QStringLiteral("The file is empty")
                                                         : QStringLiteral("This is neither a GenBank nor a FASTA file")};

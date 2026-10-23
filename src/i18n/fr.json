@@ -12,6 +12,10 @@
   "All": "Tous",
   "All files": "Tous les fichiers",
   "A motif is made of bases and IUPAC codes (ACGT, N, R, Y, ...)": "Un motif se compose de bases et de codes IUPAC (ACGT, N, R, Y, ...)",
+  "and %n more": {
+    "one": "et %n de plus",
+    "other": "et %n de plus"
+  },
   "Cancel": "Annuler",
   "circular": "circulaire",
   "Circular": "Circulaire",

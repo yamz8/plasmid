@@ -221,7 +221,10 @@ bool Backend::openPath(const QString &path, const QString &shownName) {
     }
     load(result.plasmid, path);
     setError({});
-    setStatus(warnings.isEmpty() ? QString() : warnings.join("; "));
+    // A record with many odd features would fill the status line.
+    if (warnings.size() > 2)
+        warnings = warnings.mid(0, 1) << tr("and %n more", "", int(warnings.size()) - 1);
+    setStatus(warnings.join("; "));
     return true;
 }
 

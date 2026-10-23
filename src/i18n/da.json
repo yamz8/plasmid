@@ -12,6 +12,10 @@
   "All": "Alle",
   "All files": "Alle filer",
   "A motif is made of bases and IUPAC codes (ACGT, N, R, Y, ...)": "Et motiv består af baser og IUPAC-koder (ACGT, N, R, Y, ...)",
+  "and %n more": {
+    "one": "og %n mere",
+    "other": "og %n mere"
+  },
   "Cancel": "Annuller",
   "circular": "cirkulær",
   "Circular": "Cirkulær",

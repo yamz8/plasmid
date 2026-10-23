@@ -140,9 +140,26 @@ private slots:
         QString broken = SmallRecord;
         broken.replace("complement(11..30)", "complement(11..90)");
         const ParseResult result = parseGenBank(broken);
-        QVERIFY(!result.ok());
+        // A location that can't be read loses its feature, not the file.
+        QVERIFY(result.ok());
+        QCOMPARE(result.plasmid.features.size(), 2);
         QCOMPARE(result.problems.first().line, 7);
+        QVERIFY(!result.problems.first().error);
         QVERIFY(result.problems.first().message.contains("outside"));
+
+        // A linear record whose feature runs across the origin is a circle.
+        QString wrapped = SmallRecord;
+        wrapped.replace("circular SYN", "linear   SYN").replace("join(35..40,1..5)", "35..5");
+        const ParseResult circle = parseGenBank(wrapped);
+        QVERIFY(circle.ok());
+        QVERIFY(circle.plasmid.circular);
+        QCOMPARE(circle.plasmid.features[2].ranges, (QList<Range>{{34, 40}, {0, 5}}));
+
+        QList<Range> ranges;
+        int strand = 0;
+        QString error;
+        QVERIFY(parseLocation("one-of(12,15)..30", 40, true, &ranges, &strand, &error));
+        QCOMPARE(ranges, (QList<Range>{{11, 30}}));
 
         QVERIFY(!parseGenBank("LOCUS       empty 0 bp DNA circular\n//\n").ok());
         QVERIFY(!parseSequence("hello").ok());
