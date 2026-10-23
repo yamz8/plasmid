@@ -1,0 +1,516 @@
+#include <QDir>
+#include <QFile>
+#include <QImage>
+#include <QTemporaryDir>
+#include <QtTest>
+
+#include "backend.h"
+#include "enzymes.h"
+#include "filepicker.h"
+#include "maplayout.h"
+#include "plasmid.h"
+#include "theme.h"
+#include "translator.h"
+
+namespace {
+// 40 bp, so positions are easy to count: ten bases per group.
+const char *SmallRecord = R"(LOCUS       pTest                     40 bp    DNA     circular SYN 01-JAN-2026
+DEFINITION  A small test plasmid.
+ACCESSION   .
+FEATURES             Location/Qualifiers
+     source          1..40
+                     /organism="synthetic DNA construct"
+     CDS             complement(11..30)
+                     /label=tetR
+                     /codon_start=1
+                     /note="a long note that wraps onto a second line, with
+                     a ""quoted"" word"
+                     /pseudo
+     misc_feature    join(35..40,1..5)
+                     /label="across the origin"
+ORIGIN
+        1 atgcatgcat ggatccgggg aaaacccctt gaattcaaaa
+//
+)";
+
+class FakePicker : public FilePicker {
+public:
+    QUrl lastSave, lastExport;
+    void openSequence(const QUrl &) override {}
+    void saveSequence(const QUrl &url) override { lastSave = url; }
+    void exportMap(const QUrl &url) override { lastExport = url; }
+};
+
+QString examplePath() { return QStringLiteral(EXAMPLES_DIR "/pUC19.gb"); }
+
+void writeFile(const QString &path, const QByteArray &contents) {
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(contents);
+}
+
+QByteArray readFile(const QString &path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+} // namespace
+
+class PlasmidTests : public QObject {
+    Q_OBJECT
+
+private slots:
+    void genBankParsesRecord()
+    {
+        const ParseResult result = parseGenBank(SmallRecord);
+        QVERIFY(result.ok());
+        const Plasmid &p = result.plasmid;
+        QCOMPARE(p.name, QString("pTest"));
+        QCOMPARE(p.length(), 40);
+        QVERIFY(p.circular);
+        QCOMPARE(p.description, QString("A small test plasmid."));
+        QCOMPARE(p.sequence.left(10), QByteArray("ATGCATGCAT"));
+        QCOMPARE(p.features.size(), 3);
+
+        const Feature &cds = p.features[1];
+        QCOMPARE(cds.type, QString("CDS"));
+        QCOMPARE(cds.strand, -1);
+        QCOMPARE(cds.start(), 11);
+        QCOMPARE(cds.end(), 30);
+        QCOMPARE(cds.length(), 20);
+        QCOMPARE(cds.label(), QString("tetR"));
+        QCOMPARE(cds.qualifier("note"), QString("a long note that wraps onto a second line, with a \"quoted\" word"));
+        QCOMPARE(cds.qualifiers[1].quoted, false); // codon_start=1
+        QCOMPARE(cds.qualifiers[3].flag, true);    // pseudo
+    }
+
+    void genBankJoinsAcrossOrigin()
+    {
+        const Feature wrap = parseGenBank(SmallRecord).plasmid.features[2];
+        QCOMPARE(wrap.ranges, (QList<Range>{{34, 40}, {0, 5}}));
+        QCOMPARE(wrap.strand, 1);
+        QCOMPARE(wrap.start(), 35);
+        QCOMPARE(wrap.end(), 5);
+        QCOMPARE(wrap.length(), 11);
+        QCOMPARE(formatLocation(wrap), QString("join(35..40,1..5)"));
+
+        QList<Range> ranges;
+        int strand = 0;
+        QString error;
+        QVERIFY(parseLocation("complement(join(35..40,1..5))", 40, true, &ranges, &strand, &error));
+        QCOMPARE(ranges, (QList<Range>{{34, 40}, {0, 5}}));
+        QCOMPARE(strand, -1);
+
+        // Written in the reverse strand's order, stored in the top strand's.
+        QVERIFY(parseLocation("join(complement(1..5),complement(35..40))", 40, true, &ranges, &strand, &error));
+        QCOMPARE(ranges, (QList<Range>{{34, 40}, {0, 5}}));
+        QCOMPARE(strand, -1);
+
+        // The 35..5 shorthand wraps on a circle and is an error on a line.
+        QVERIFY(parseLocation("35..5", 40, true, &ranges, &strand, &error));
+        QCOMPARE(ranges, (QList<Range>{{34, 40}, {0, 5}}));
+        QVERIFY(!parseLocation("35..5", 40, false, &ranges, &strand, &error));
+
+        QVERIFY(parseLocation("<1..>12", 40, true, &ranges, &strand, &error));
+        QCOMPARE(ranges, (QList<Range>{{0, 12}}));
+        QVERIFY(parseLocation("7", 40, true, &ranges, &strand, &error));
+        QCOMPARE(ranges, (QList<Range>{{6, 7}}));
+    }
+
+    void genBankRoundTrips()
+    {
+        const Plasmid original = parseGenBank(SmallRecord).plasmid;
+        const ParseResult again = parseGenBank(writeGenBank(original));
+        QVERIFY(again.ok());
+        QCOMPARE(again.plasmid.sequence, original.sequence);
+        QCOMPARE(again.plasmid.circular, true);
+        QCOMPARE(again.plasmid.features, original.features);
+        QVERIFY(writeGenBank(original).contains("DEFINITION  A small test plasmid."));
+
+        // pUC19 survives a round trip whole, colors included.
+        Plasmid puc = loadSequenceFile(examplePath()).plasmid;
+        puc.features[1].setColor(QColor("#123456"));
+        const Plasmid back = parseGenBank(writeGenBank(puc)).plasmid;
+        QCOMPARE(back.features, puc.features);
+        QCOMPARE(back.features[1].color(), QColor("#123456"));
+    }
+
+    void genBankReportsProblems()
+    {
+        QString broken = SmallRecord;
+        broken.replace("complement(11..30)", "complement(11..90)");
+        const ParseResult result = parseGenBank(broken);
+        QVERIFY(!result.ok());
+        QCOMPARE(result.problems.first().line, 7);
+        QVERIFY(result.problems.first().message.contains("outside"));
+
+        QVERIFY(!parseGenBank("LOCUS       empty 0 bp DNA circular\n//\n").ok());
+        QVERIFY(!parseSequence("hello").ok());
+    }
+
+    void fastaParses()
+    {
+        const ParseResult result = parseFasta(">pFasta a description\nACGT acgt\nNNNN\n");
+        QVERIFY(result.ok());
+        QCOMPARE(result.plasmid.name, QString("pFasta"));
+        QCOMPARE(result.plasmid.description, QString("a description"));
+        QCOMPARE(result.plasmid.sequence, QByteArray("ACGTACGTNNNN"));
+        QVERIFY(result.plasmid.circular);
+        QVERIFY(!parseFasta(">bad\nACGTXZ\n").ok());
+        QCOMPARE(parseSequence(">x\nACGT").plasmid.format, QString("fasta"));
+    }
+
+    void reverseComplement_data()
+    {
+        QTest::addColumn<QByteArray>("input");
+        QTest::addColumn<QByteArray>("expected");
+        QTest::newRow("plain") << QByteArray("GAATTCAAG") << QByteArray("CTTGAATTC");
+        QTest::newRow("iupac") << QByteArray("ACGTRYKMBDHVN") << QByteArray("NBDHVKMRYACGT");
+        QTest::newRow("lower") << QByteArray("aacg") << QByteArray("cgtt");
+        QTest::newRow("palindrome") << QByteArray("GGATCC") << QByteArray("GGATCC");
+    }
+
+    void reverseComplement()
+    {
+        QFETCH(QByteArray, input);
+        QFETCH(QByteArray, expected);
+        QCOMPARE(::reverseComplement(input), expected);
+        QCOMPARE(::reverseComplement(::reverseComplement(input)), input);
+    }
+
+    void sitesOnBothStrands()
+    {
+        // BsaI (GGTCTC, cuts 1/5 downstream) forward at base 6, and its
+        // reverse complement GAGACC at base 27.
+        const QByteArray sequence = "AAAAAGGTCTCAAAAAAAAAAAAAAAGAGACCAAAAAAAAAAAAAAAA";
+        const Enzyme *bsa = findEnzyme("bsai");
+        QVERIFY(bsa);
+        const QList<Cut> cuts = findCuts(sequence, false, *bsa);
+        QCOMPARE(cuts.size(), 2);
+        QCOMPARE(cuts[0].position, 12); // after GGTCTC + 1 base
+        QCOMPARE(cuts[0].strand, 1);
+        QCOMPARE(cuts[0].siteStart, 6);
+        QCOMPARE(cuts[1].position, 21); // 1 base before GAGACC's 5' end on the bottom strand
+        QCOMPARE(cuts[1].strand, -1);
+        QCOMPARE(cuts[1].siteStart, 27);
+
+        // A palindrome is found once, not once per strand.
+        const QList<Cut> eco = findCuts("AAGAATTCAA", false, *findEnzyme("EcoRI"));
+        QCOMPARE(eco.size(), 1);
+        QCOMPARE(eco[0].position, 3);
+    }
+
+    void sitesWrapAroundOrigin()
+    {
+        // GAATTC split by the origin: ATTC at the start, GA at the end.
+        const QByteArray sequence = "ATTCCCCCCCCCCCCCCCGA";
+        const Enzyme &eco = *findEnzyme("EcoRI");
+        const QList<Cut> circular = findCuts(sequence, true, eco);
+        QCOMPARE(circular.size(), 1);
+        QCOMPARE(circular[0].siteStart, 19);
+        QCOMPARE(circular[0].position, 19); // G^AATTC: after the G at 19
+        QVERIFY(findCuts(sequence, false, eco).isEmpty());
+
+        // A reverse-strand type IIS site whose cut lands past the origin.
+        // GAGACC starts on base 19 and runs past the origin; BsaI cuts the
+        // top strand 5 bases before it, at 13.
+        const QByteArray reverse = "GACCCCCCCCCCCCCCCCGA";
+        const QList<Cut> bsa = findCuts(reverse, true, *findEnzyme("BsaI"));
+        QCOMPARE(bsa.size(), 1);
+        QCOMPARE(bsa[0].strand, -1);
+        QCOMPARE(bsa[0].siteStart, 19);
+        QCOMPARE(bsa[0].position, 13);
+    }
+
+    void motifSearchBothStrandsAndOrigin()
+    {
+        const QByteArray sequence = "CCAGGTTTTTTTTTTTACCTGG";
+        // CCWGG is its own reverse complement: one hit per site.
+        QCOMPARE(findMotif(sequence, "CCWGG", true).size(), 2);
+        // A primer and its reverse complement.
+        const QList<Match> hits = findMotif(sequence, "ACCTG", true);
+        QCOMPARE(hits.size(), 2);
+        QCOMPARE(hits[0].strand, -1); // CAGGT on the top strand at 1
+        QCOMPARE(hits[0].start, 1);
+        QCOMPARE(hits[1].strand, 1);
+        QCOMPARE(hits[1].start, 16);
+        // Across the origin only when circular.
+        QCOMPARE(findMotif(sequence, "TGGCCA", true).size(), 1);
+        QCOMPARE(findMotif(sequence, "TGGCCA", false).size(), 0);
+        QVERIFY(!isValidMotif("ACGX"));
+    }
+
+    void svgRenderOutput()
+    {
+        const Plasmid puc = loadSequenceFile(examplePath()).plasmid;
+        MapOptions options;
+        for (const auto &cut : findCuts(puc.sequence, true, *findEnzyme("EcoRI")))
+            options.sites << MapSite{"EcoRI", cut.position};
+        const QByteArray svg = renderSvg(puc, options);
+        QVERIFY(svg.startsWith("<?xml"));
+        QVERIFY(svg.contains("<svg"));
+        QVERIFY(svg.contains("viewBox"));
+        QVERIFY(svg.contains("<title>pUC19</title>"));
+        QVERIFY(svg.contains(">pUC19<"));
+        QVERIFY(svg.contains(">AmpR<"));
+        QVERIFY(svg.contains(">ori<"));
+        QVERIFY(svg.contains("EcoRI (396)"));
+        // The screen marks are never exported.
+        options.selected = 9;
+        options.interactive = true;
+        options.accent = QColor("#ff00ff");
+        QVERIFY(!renderSvg(puc, options).toLower().contains("#ff00ff"));
+
+        const QImage png = renderPng(puc, options, 1200);
+        QCOMPARE(png.width(), 1200);
+        QCOMPARE(png.pixelColor(2, 2), QColor(Qt::white));
+
+        QTemporaryDir dir;
+        QString error;
+        QVERIFY(exportMap(puc, options, dir.filePath("map.svg"), 1000, &error));
+        QVERIFY(readFile(dir.filePath("map.svg")).contains("AmpR"));
+        QVERIFY(!exportMap(puc, options, dir.filePath("map.pdf"), 1000, &error));
+    }
+
+    void labelsDoNotOverlap_data()
+    {
+        QTest::addColumn<bool>("linear");
+        QTest::addColumn<double>("rotation");
+        QTest::newRow("circular") << false << 0.0;
+        QTest::newRow("rotated") << false << 137.0;
+        QTest::newRow("linear") << true << 0.0;
+    }
+
+    void labelsDoNotOverlap()
+    {
+        QFETCH(bool, linear);
+        QFETCH(double, rotation);
+        const Plasmid puc = loadSequenceFile(examplePath()).plasmid;
+        MapOptions options;
+        options.linear = linear;
+        options.rotation = rotation;
+        // Every site of every enzyme, the most crowded map there is.
+        for (const auto &enzyme : commonEnzymes())
+            for (const auto &cut : findCuts(puc.sequence, true, enzyme))
+                options.sites << MapSite{enzyme.name, cut.position};
+        QCOMPARE(options.sites.size(), 29);
+        // And a crowd of made-up ones packed into the cloning site.
+        for (int i = 0; i < 30; ++i)
+            options.sites << MapSite{QStringLiteral("Site%1").arg(i), 400 + 2 * i};
+        const MapLayout layout = layoutMap(puc, options);
+        for (int i = 0; i < layout.labels.size(); ++i)
+            for (int j = i + 1; j < layout.labels.size(); ++j)
+                QVERIFY2(!layout.labels[i].rect.intersects(layout.labels[j].rect),
+                         qPrintable(layout.labels[i].text + " overlaps " + layout.labels[j].text));
+        // Everything drawn fits on the canvas.
+        const QRectF canvas(QPointF(0, 0), layout.size);
+        for (const auto &label : layout.labels)
+            QVERIFY(canvas.contains(label.rect));
+    }
+
+    void mapHitsWhatItDraws()
+    {
+        const Plasmid puc = loadSequenceFile(examplePath()).plasmid;
+        const MapLayout layout = layoutMap(puc, MapOptions());
+        // The middle of AmpR's arc is AmpR.
+        const int ampR = 9;
+        const QPointF middle = layout.markerAt((1626 + 2486) / 2.0, 0).p1();
+        QCOMPARE(layout.featureAt(middle), ampR);
+        QCOMPARE(layout.positionAt(middle), (1626 + 2486) / 2);
+        QCOMPARE(layout.featureAt(QPointF(1, 1)), -1);
+    }
+
+    void backendEditsUndoAndRedo()
+    {
+        FakePicker picker;
+        Backend backend(&picker);
+        QVERIFY(backend.openFile(examplePath()));
+        QVERIFY(!backend.dirty());
+        const int count = backend.plasmid().features.size();
+
+        const int added = backend.addFeature({{"label", "insert"}, {"type", "CDS"}, {"start", 2600},
+                                              {"end", 20}, {"strand", -1}, {"color", "#d6609a"}});
+        QCOMPARE(added, count);
+        QVERIFY(backend.dirty());
+        const Feature &feature = backend.plasmid().features[added];
+        QCOMPARE(feature.ranges, (QList<Range>{{2599, 2686}, {0, 20}}));
+        QCOMPARE(feature.strand, -1);
+        QCOMPARE(feature.color(), QColor("#d6609a"));
+        QCOMPARE(feature.label(), QString("insert"));
+
+        QVERIFY(backend.updateFeature(added, {{"label", "renamed"}}));
+        QCOMPARE(backend.plasmid().features[added].label(), QString("renamed"));
+        // Unchanged positions keep the join as it was.
+        QCOMPARE(backend.plasmid().features[added].ranges.size(), 2);
+
+        backend.undo();
+        QCOMPARE(backend.plasmid().features[added].label(), QString("insert"));
+        backend.undo();
+        QCOMPARE(backend.plasmid().features.size(), count);
+        QVERIFY(!backend.dirty());
+        backend.redo();
+        QCOMPARE(backend.plasmid().features.size(), count + 1);
+        QVERIFY(backend.dirty());
+
+        QVERIFY(!backend.updateFeature(added, {{"start", 0}}));
+        QVERIFY(!backend.error().isEmpty());
+
+        backend.removeFeature(added);
+        QCOMPARE(backend.plasmid().features.size(), count);
+    }
+
+    void backendSaveKeepsTheSource()
+    {
+        QTemporaryDir dir;
+        const QString source = dir.filePath("pUC19.gb");
+        QVERIFY(QFile::copy(examplePath(), source));
+        const QByteArray before = readFile(source);
+
+        FakePicker picker;
+        Backend backend(&picker);
+        QVERIFY(backend.openFile(source));
+        backend.updateFeature(9, {{"label", "bla"}});
+        // The first save asks where, and suggests a new file beside the source.
+        backend.save();
+        QVERIFY(picker.lastSave.isValid());
+        QVERIFY(picker.lastSave.toLocalFile() != source);
+        QCOMPARE(QFileInfo(picker.lastSave.toLocalFile()).absolutePath(), dir.path());
+        QCOMPARE(readFile(source), before);
+
+        const QString copy = dir.filePath("pUC19-edited.gb");
+        QVERIFY(backend.saveTo(copy));
+        QVERIFY(!backend.dirty());
+        QCOMPARE(readFile(source), before);
+        QCOMPARE(loadSequenceFile(copy).plasmid.features[9].label(), QString("bla"));
+        // No temporary file is left beside it.
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(), 2);
+
+        // Later saves go to the chosen file without asking again.
+        picker.lastSave.clear();
+        backend.updateFeature(9, {{"label", "AmpR"}});
+        backend.save();
+        QVERIFY(!picker.lastSave.isValid());
+        QCOMPARE(loadSequenceFile(copy).plasmid.features[9].label(), QString("AmpR"));
+    }
+
+    void backendShowsSingleCutters()
+    {
+        Backend backend;
+        QVERIFY(backend.openFile(examplePath()));
+        QVERIFY(backend.singleCuttersOnly());
+        QCOMPARE(backend.siteCount(), 17);
+        for (const auto &site : backend.sites())
+            QVERIFY(site.enzyme != "BspHI"); // cuts pUC19 three times
+        backend.setEnzymeEnabled("EcoRI", false);
+        QCOMPARE(backend.siteCount(), 16);
+        backend.setSingleCuttersOnly(false);
+        QVERIFY(backend.siteCount() > 17);
+        backend.setAllEnzymesEnabled(false);
+        QCOMPARE(backend.siteCount(), 0);
+    }
+
+    void backendSearchesBothStrands()
+    {
+        Backend backend;
+        QVERIFY(backend.openFile(examplePath()));
+        // M13 rev primer binds the top strand, so it is found on the bottom.
+        QCOMPARE(backend.search("CAGGAAACAGCTATGAC"), 1);
+        QCOMPARE(backend.hits().first().strand, -1);
+        QCOMPARE(backend.cursor(), 464);
+        QCOMPARE(backend.search("gtaaaacgacggccagt"), 1);
+        QCOMPARE(backend.hits().first().strand, 1);
+        QCOMPARE(backend.search("ACGX"), 0);
+    }
+
+    void themeFallsBack()
+    {
+        QTemporaryDir dir;
+        Theme theme(dir.path());
+        QCOMPARE(theme.accent(), QString("#FFD60A"));
+        QCOMPARE(theme.accentForeground(), QString("black"));
+    }
+
+    void themeReadsAccent()
+    {
+        QTemporaryDir dir;
+        QDir(dir.path()).mkpath("theme");
+        writeFile(dir.path() + "/theme/colors.toml", "accent = \"#112233\"\n");
+        Theme theme(dir.path());
+        QCOMPARE(theme.accent(), QString("#112233"));
+        QCOMPARE(theme.accentForeground(), QString("white"));
+    }
+
+    void themeFollowsHyprlandRounding()
+    {
+        QTemporaryDir dir;
+        const QString response = dir.filePath("response.json"), command = dir.filePath("hyprctl");
+        writeFile(command, "#!/bin/sh\ncat '" + response.toUtf8() + "'\n");
+        QVERIFY(QFile::setPermissions(command, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        writeFile(response, "{\"int\":0}");
+
+        Theme theme(dir.path(), nullptr, command);
+        QCOMPARE(theme.radius(), 0);
+        writeFile(response, "{\"int\":6}");
+        QTRY_COMPARE(theme.radius(), 6);
+    }
+
+    void translatorFallsBackToEnglish()
+    {
+        QTemporaryDir dir;
+        Translator translator(dir.path() + "/language", dir.path());
+        QCOMPARE(translator.language(), QString("en"));
+        QVERIFY(translator.translate("Main", "Save").isNull());
+    }
+
+    void translatorFollowsTheLanguageFile()
+    {
+        QTemporaryDir dir;
+        writeFile(dir.path() + "/language", "pt-BR\n");
+        writeFile(dir.path() + "/pt.json", R"({"Save": "Guardar", "Open": "Abrir"})");
+        writeFile(dir.path() + "/pt-BR.json", R"({"Save": "Salvar"})");
+
+        Translator translator(dir.path() + "/language", dir.path());
+        QCOMPARE(translator.language(), QString("pt-BR"));
+        QCOMPARE(translator.translate("Main", "Save"), QString("Salvar"));
+        QCOMPARE(translator.translate("Main", "Open"), QString("Abrir"));
+        QVERIFY(translator.translate("Main", "Quit").isNull());
+    }
+
+    void translatorPicksPluralForms()
+    {
+        QTemporaryDir dir;
+        writeFile(dir.path() + "/language", "ru\n");
+        writeFile(dir.path() + "/en.json", R"({"%n sites": {"one": "%n site", "other": "%n sites"}})");
+        writeFile(dir.path() + "/ru.json", R"({"%n sites": {"one": "%n сайт", "few": "%n сайта", "many": "%n сайтов", "other": "%n сайта"}})");
+
+        Translator translator(dir.path() + "/language", dir.path());
+        QCOMPARE(translator.translate("Main", "%n sites", nullptr, 21), QString("%n сайт"));
+        QCOMPARE(translator.translate("Main", "%n sites", nullptr, 22), QString("%n сайта"));
+        QCOMPARE(translator.translate("Main", "%n sites", nullptr, 25), QString("%n сайтов"));
+        QCOMPARE(Translator::pluralCategory("ar", 11), QString("many"));
+        QCOMPARE(Translator::pluralCategory("ja", 1), QString("other"));
+    }
+
+    void bundledCatalogsAreValid()
+    {
+        // Every shipped catalog parses, and keeps each %1 of its English key.
+        const QDir catalogs(QStringLiteral(EXAMPLES_DIR "/../src/i18n"));
+        const QStringList files = catalogs.entryList({"*.json"}, QDir::Files);
+        QVERIFY(files.contains("en.json"));
+        for (const auto &name : files) {
+            QJsonParseError error;
+            const QJsonDocument document = QJsonDocument::fromJson(readFile(catalogs.filePath(name)), &error);
+            QVERIFY2(error.error == QJsonParseError::NoError, qPrintable(name + ": " + error.errorString()));
+            const QJsonObject object = document.object();
+            for (auto it = object.begin(); it != object.end(); ++it) {
+                if (!it.value().isString())
+                    continue;
+                for (const char *marker : {"%1", "%2"})
+                    if (it.key().contains(marker))
+                        QVERIFY2(it.value().toString().contains(marker), qPrintable(name + ": " + it.key()));
+            }
+        }
+    }
+};
+
+QTEST_MAIN(PlasmidTests)
+#include "plasmid_tests.moc"

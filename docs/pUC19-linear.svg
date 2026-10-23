@@ -1,0 +1,575 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="296.598mm" height="162.719mm"
+ viewBox="0 0 1121.48 614.695"
+ xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.2" baseProfile="tiny">
+<title>pUC19</title>
+<desc>pUC19, 2686 bp</desc>
+<defs>
+</defs>
+<g fill="none" stroke="black" stroke-width="1" fill-rule="evenodd" stroke-linecap="square" stroke-linejoin="bevel" >
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Sans Serif" font-size="12" font-weight="400" font-style="normal" 
+>
+</g>
+
+<g fill="#ffffff" fill-opacity="1" stroke="none" transform="matrix(1,0,0,1,0,0)"
+font-family="Sans Serif" font-size="12" font-weight="400" font-style="normal" 
+>
+<rect x="0" y="0" width="1121.48" height="614.695"/>
+</g>
+
+<g fill="none" stroke="#1d2024" stroke-opacity="1" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Sans Serif" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="31.3359,356 1031.34,356 " />
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="31.3359,560 1031.34,560 " />
+<polyline fill="none" vector-effect="none" points="31.3359,560 31.3359,567 " />
+</g>
+
+<g fill="none" stroke="#6b7079" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#6b7079" fill-opacity="1" stroke="none" xml:space="preserve" x="28" y="584.156" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+ >1</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="68.566,560 68.566,563 " />
+<polyline fill="none" vector-effect="none" points="105.796,560 105.796,563 " />
+<polyline fill="none" vector-effect="none" points="143.026,560 143.026,563 " />
+<polyline fill="none" vector-effect="none" points="180.256,560 180.256,563 " />
+<polyline fill="none" vector-effect="none" points="217.486,560 217.486,567 " />
+</g>
+
+<g fill="none" stroke="#6b7079" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#6b7079" fill-opacity="1" stroke="none" xml:space="preserve" x="207.469" y="584.156" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+ >500</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="254.716,560 254.716,563 " />
+<polyline fill="none" vector-effect="none" points="291.947,560 291.947,563 " />
+<polyline fill="none" vector-effect="none" points="329.177,560 329.177,563 " />
+<polyline fill="none" vector-effect="none" points="366.407,560 366.407,563 " />
+<polyline fill="none" vector-effect="none" points="403.637,560 403.637,567 " />
+</g>
+
+<g fill="none" stroke="#6b7079" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#6b7079" fill-opacity="1" stroke="none" xml:space="preserve" x="388.625" y="584.156" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+ >1,000</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="440.867,560 440.867,563 " />
+<polyline fill="none" vector-effect="none" points="478.097,560 478.097,563 " />
+<polyline fill="none" vector-effect="none" points="515.327,560 515.327,563 " />
+<polyline fill="none" vector-effect="none" points="552.557,560 552.557,563 " />
+<polyline fill="none" vector-effect="none" points="589.787,560 589.787,567 " />
+</g>
+
+<g fill="none" stroke="#6b7079" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#6b7079" fill-opacity="1" stroke="none" xml:space="preserve" x="574.766" y="584.156" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+ >1,500</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="627.017,560 627.017,563 " />
+<polyline fill="none" vector-effect="none" points="664.247,560 664.247,563 " />
+<polyline fill="none" vector-effect="none" points="701.477,560 701.477,563 " />
+<polyline fill="none" vector-effect="none" points="738.707,560 738.707,563 " />
+<polyline fill="none" vector-effect="none" points="775.938,560 775.938,567 " />
+</g>
+
+<g fill="none" stroke="#6b7079" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#6b7079" fill-opacity="1" stroke="none" xml:space="preserve" x="760.922" y="584.156" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+ >2,000</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="813.168,560 813.168,563 " />
+<polyline fill="none" vector-effect="none" points="850.398,560 850.398,563 " />
+<polyline fill="none" vector-effect="none" points="887.628,560 887.628,563 " />
+<polyline fill="none" vector-effect="none" points="924.858,560 924.858,563 " />
+<polyline fill="none" vector-effect="none" points="962.088,560 962.088,567 " />
+</g>
+
+<g fill="none" stroke="#6b7079" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<text fill="#6b7079" fill-opacity="1" stroke="none" xml:space="preserve" x="947.078" y="584.156" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+ >2,500</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="999.318,560 999.318,563 " />
+</g>
+
+<g fill="none" stroke="#5c626b" stroke-opacity="1" stroke-width="1.2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="99.8393,360 99.8393,342 " />
+<polyline fill="none" vector-effect="none" points="119.199,360 119.199,342 " />
+<polyline fill="none" vector-effect="none" points="178.767,360 178.767,342 " />
+<polyline fill="none" vector-effect="none" points="182.49,360 182.49,342 " />
+<polyline fill="none" vector-effect="none" points="184.724,360 184.724,342 " />
+<polyline fill="none" vector-effect="none" points="185.468,360 185.468,342 " />
+<polyline fill="none" vector-effect="none" points="186.585,360 186.585,342 " />
+<polyline fill="none" vector-effect="none" points="188.819,360 188.819,342 " />
+<polyline fill="none" vector-effect="none" points="191.053,360 191.053,342 " />
+<polyline fill="none" vector-effect="none" points="194.776,360 194.776,342 " />
+<polyline fill="none" vector-effect="none" points="197.01,360 197.01,342 " />
+<polyline fill="none" vector-effect="none" points="197.754,360 197.754,342 " />
+<polyline fill="none" vector-effect="none" points="288.224,360 288.224,342 " />
+<polyline fill="none" vector-effect="none" points="686.585,360 686.585,342 " />
+<polyline fill="none" vector-effect="none" points="842.579,360 842.579,342 " />
+<polyline fill="none" vector-effect="none" points="1007.14,360 1007.14,342 " />
+</g>
+
+<g fill="#8a5cc2" fill-opacity="1" stroke="#6e4a9b" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M172.066,402 L174.597,402 L178.395,410 L174.597,418 L172.066,418 L172.066,402 Z "/>
+</g>
+
+<g fill="#8c8f96" fill-opacity="1" stroke="#707278" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M178.395,402 L189.616,402 L199.616,410 L189.616,418 L178.395,418 L178.395,402 Z "/>
+</g>
+
+<g fill="#4a7fc1" fill-opacity="1" stroke="#3b669a" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M85.3196,382 L95.3196,374 L205.945,374 L205.945,390 L95.3196,390 L85.3196,382 Z "/>
+</g>
+
+<g fill="#8a5cc2" fill-opacity="1" stroke="#6e4a9b" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M204.084,410 L207.881,402 L210.413,402 L210.413,418 L207.881,418 L204.084,410 Z "/>
+</g>
+
+<g fill="#2f9c9c" fill-opacity="1" stroke="#267d7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M213.019,382 L216.816,374 L219.348,374 L219.348,390 L216.816,390 L213.019,382 Z "/>
+</g>
+
+<g fill="#3f9b5a" fill-opacity="1" stroke="#327c48" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M221.954,382 L228.879,374 L233.495,374 L233.495,390 L228.879,390 L221.954,382 Z "/>
+</g>
+
+<g fill="#2f9c9c" fill-opacity="1" stroke="#267d7d" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M238.707,382 L243.622,374 L246.898,374 L246.898,390 L243.622,390 L238.707,382 Z "/>
+</g>
+
+<g fill="#d9a326" fill-opacity="1" stroke="#ae821e" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M353.748,382 L363.748,374 L573.034,374 L573.034,390 L363.748,390 L353.748,382 Z "/>
+</g>
+
+<g fill="#4a7fc1" fill-opacity="1" stroke="#3b669a" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M636.325,382 L646.325,374 L956.876,374 L956.876,390 L646.325,390 L636.325,382 Z "/>
+</g>
+
+<g fill="#3f9b5a" fill-opacity="1" stroke="#327c48" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<path vector-effect="none" fill-rule="evenodd" d="M956.876,382 L966.876,374 L995.967,374 L995.967,390 L966.876,390 L956.876,382 Z "/>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="12" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="99.8393,342 99.8393,131 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="102.828" y="130.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >NdeI (184)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="119.199,342 119.199,149 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="122.188" y="148.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >NarI (236)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="178.767,342 178.767,167 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="181.766" y="166.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >EcoRI (396)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="182.49,342 182.49,185 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="185.484" y="184.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >SacI (406)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="184.724,342 184.724,203 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="187.719" y="202.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >KpnI (412)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="185.468,342 185.468,221 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="188.453" y="220.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >SmaI (414)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="186.585,342 186.585,239 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="189.578" y="238.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >BamHI (417)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="188.819,342 188.819,257 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="191.813" y="256.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >XbaI (423)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="191.053,342 191.053,275 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="194.047" y="274.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >SalI (429)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="194.776,342 194.776,293 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="197.766" y="292.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >PstI, SbfI (439)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="197.01,342 197.01,311 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="200" y="310.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >SphI (445)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="197.754,342 197.754,329 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="200.75" y="328.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >HindIII (447)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="288.224,342 288.224,329 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="291.219" y="328.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >SapI (690)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="686.585,342 686.585,329 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="689.578" y="328.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >BsaI (1,760)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="842.579,342 842.579,329 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="845.578" y="328.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >ScaI (2,179)</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="1007.14,342 1007.14,329 " />
+</g>
+
+<g fill="none" stroke="#4b5058" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+>
+<text fill="#4b5058" fill-opacity="1" stroke="none" xml:space="preserve" x="1010.13" y="328.5" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="13" font-weight="400" font-style="normal" 
+ >AatII (2,621)</text>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#ffffff" fill-opacity="1" stroke="none" xml:space="preserve" x="126.031" y="387.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >lacZ</text>
+<text fill="#ffffff" fill-opacity="1" stroke="none" xml:space="preserve" x="156" y="387.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >α</text>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#ffffff" fill-opacity="1" stroke="none" xml:space="preserve" x="453.813" y="387.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >ori</text>
+</g>
+
+<g fill="none" stroke="#ffffff" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#ffffff" fill-opacity="1" stroke="none" xml:space="preserve" x="774.516" y="387.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >AmpR</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="175.23,418 175.23,530 " />
+</g>
+
+<g fill="none" stroke="#5c3d81" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#5c3d81" fill-opacity="1" stroke="none" xml:space="preserve" x="178.219" y="540.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >M13 fwd</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="189.005,418 189.005,512 " />
+</g>
+
+<g fill="none" stroke="#5d5f64" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#5d5f64" fill-opacity="1" stroke="none" xml:space="preserve" x="192" y="522.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >MCS</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="207.248,418 207.248,494 " />
+</g>
+
+<g fill="none" stroke="#5c3d81" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+</g>
+
+<g fill="none" stroke="#5c3d81" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#5c3d81" fill-opacity="1" stroke="none" xml:space="preserve" x="210.234" y="504.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >M13 rev</text>
+</g>
+
+<g fill="none" stroke="#5c3d81" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="216.183,390 216.183,476 " />
+</g>
+
+<g fill="none" stroke="#1f6868" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#1f6868" fill-opacity="1" stroke="none" xml:space="preserve" x="219.172" y="486.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >lac operator</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="227.725,390 227.725,458 " />
+</g>
+
+<g fill="none" stroke="#2a673c" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#2a673c" fill-opacity="1" stroke="none" xml:space="preserve" x="230.719" y="468.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >lac promoter</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="242.803,390 242.803,440 " />
+</g>
+
+<g fill="none" stroke="#1f6868" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#1f6868" fill-opacity="1" stroke="none" xml:space="preserve" x="245.797" y="450.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >CAP binding site</text>
+</g>
+
+<g fill="none" stroke="#9aa0a8" stroke-opacity="1" stroke-width="0.9" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<polyline fill="none" vector-effect="none" points="976.422,390 976.422,440 " />
+</g>
+
+<g fill="none" stroke="#2a673c" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+>
+<text fill="#2a673c" fill-opacity="1" stroke="none" xml:space="preserve" x="979.406" y="450.203" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="15" font-weight="700" font-style="normal" 
+ >AmpR promoter</text>
+</g>
+
+<g fill="none" stroke="#1d2024" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="26" font-weight="700" font-style="normal" 
+>
+<text fill="#1d2024" fill-opacity="1" stroke="none" xml:space="preserve" x="490.172" y="57.0156" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="26" font-weight="700" font-style="normal" 
+ >pUC19</text>
+</g>
+
+<g fill="none" stroke="#6b7079" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="16" font-weight="400" font-style="normal" 
+>
+<text fill="#6b7079" fill-opacity="1" stroke="none" xml:space="preserve" x="500.219" y="81.5469" font-family="Helvetica,Arial,Liberation Sans,Nimbus Sans,DejaVu Sans" font-size="16" font-weight="400" font-style="normal" 
+ >2,686 bp</text>
+</g>
+
+<g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(1,0,0,1,0,0)"
+font-family="Sans Serif" font-size="12" font-weight="400" font-style="normal" 
+>
+</g>
+</g>
+</svg>

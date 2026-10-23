@@ -1,0 +1,444 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+import Plasmid
+
+ApplicationWindow {
+    id: win
+    width: 1240
+    height: 860
+    minimumWidth: 760
+    minimumHeight: 560
+    visible: true
+    title: backend.hasSequence ? (backend.dirty ? "• " : "") + backend.name + " — Plasmid" : "Plasmid"
+    color: "#0e0e10"
+
+    Material.theme: Material.Dark
+    Material.accent: theme.accent
+    Material.roundedScale: theme.radius
+
+    property bool helpVisible: false
+    property bool enzymesVisible: false
+    property bool stripVisible: true
+    property bool searching: false
+    // What to do once unsaved changes are saved or discarded.
+    property string pendingAction: ""
+    property bool closeConfirmed: false
+    readonly property bool modal: helpVisible || featureDialog.visible || confirmDialog.visible
+    readonly property color panelColor: "#16161a"
+    readonly property color lineColor: "#27272d"
+    readonly property color mutedColor: "#8b919a"
+
+    function formatNumber(value) {
+        // Reading the language re-runs bindings when it changes.
+        return translator.language, Number(value).toLocaleString(Qt.locale(), 'f', 0)
+    }
+
+    function guard(action) {
+        if (backend.dirty) {
+            pendingAction = action
+            confirmDialog.open()
+        } else {
+            run(action)
+        }
+    }
+
+    function run(action) {
+        if (action === "quit") {
+            closeConfirmed = true
+            Qt.quit()
+        } else if (action === "open") {
+            backend.openDialog()
+        }
+    }
+
+    function addFeature() {
+        if (!backend.hasSequence)
+            return
+        // A new feature starts under the pointer when it is over the map,
+        // and at the cursor otherwise.
+        const at = mapView.pointerPosition >= 0 ? mapView.pointerPosition : backend.cursor
+        const start = at + 1
+        let end = start + Math.min(99, backend.length - 1)
+        if (end > backend.length)
+            end = backend.circular ? end - backend.length : backend.length
+        featureDialog.openFor(-1, {
+            "label": "", "type": "misc_feature", "start": start, "end": end, "strand": 1,
+            "color": backend.defaultColor("misc_feature")
+        })
+    }
+
+    function editSelected() {
+        if (backend.selected >= 0)
+            featureDialog.openFor(backend.selected, backend.selection)
+    }
+
+    // Closing the search hands the keys back to the window's shortcuts.
+    onSearchingChanged: if (!searching) mapView.forceActiveFocus()
+
+    onClosing: close => {
+        if (backend.dirty && !closeConfirmed) {
+            close.accepted = false
+            guard("quit")
+        }
+    }
+
+    Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !featureDialog.visible && !confirmDialog.visible; onActivated: win.helpVisible = !win.helpVisible }
+    Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: win.guard("quit") }
+    Shortcut { sequences: [StandardKey.Open]; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: win.guard("open") }
+    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.circular; onActivated: backend.linear = !backend.linear }
+    Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.hasSequence; onActivated: win.enzymesVisible = !win.enzymesVisible }
+    Shortcut { sequence: "S"; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.hasSequence; onActivated: win.stripVisible = !win.stripVisible }
+    Shortcut { sequence: "/"; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.hasSequence; onActivated: { win.searching = true; searchField.forceActiveFocus(); searchField.selectAll() } }
+    Shortcut { sequence: "A"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: win.addFeature() }
+    Shortcut { sequences: ["Return", "Enter"]; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.selected >= 0; onActivated: win.editSelected() }
+    Shortcut { sequences: ["Delete", "Backspace"]; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.selected >= 0; onActivated: backend.removeFeature(backend.selected) }
+    Shortcut { sequence: "Left"; context: Qt.ApplicationShortcut; enabled: !win.modal && !backend.linear; onActivated: backend.rotate(-5) }
+    Shortcut { sequence: "Right"; context: Qt.ApplicationShortcut; enabled: !win.modal && !backend.linear; onActivated: backend.rotate(5) }
+    Shortcut { sequence: "Up"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.selectStep(-1) }
+    Shortcut { sequence: "Down"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.selectStep(1) }
+    Shortcut { sequence: "Shift+Left"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.moveCursor(-1) }
+    Shortcut { sequence: "Shift+Right"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.moveCursor(1) }
+    Shortcut { sequence: "Ctrl+Left"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.moveCursor(-10) }
+    Shortcut { sequence: "Ctrl+Right"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.moveCursor(10) }
+    Shortcut { sequence: "Ctrl+Z"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.undo() }
+    Shortcut { sequence: "Ctrl+Shift+Z"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.redo() }
+    Shortcut { sequence: "Ctrl+S"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.save() }
+    Shortcut { sequence: "Ctrl+Shift+S"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.saveAs() }
+    Shortcut { sequence: "Ctrl+E"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.exportDialog() }
+    Shortcut {
+        sequence: "Escape"; context: Qt.ApplicationShortcut; enabled: !featureDialog.visible && !confirmDialog.visible
+        onActivated: {
+            if (win.helpVisible) win.helpVisible = false
+            else if (win.searching) { win.searching = false; backend.clearSearch() }
+            else if (win.enzymesVisible) win.enzymesVisible = false
+            else backend.select(-1)
+        }
+    }
+
+    // Right-to-left languages mirror the window; the Translator sets the
+    // application's layout direction.
+    Item {
+        anchors.fill: parent
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
+
+        DropArea {
+            anchors.fill: parent
+            onDropped: drop => {
+                if (drop.hasUrls && !backend.dirty)
+                    backend.openFile(drop.urls[0].toString())
+            }
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            // Header: what is open, and the few actions worth a button.
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 52
+                color: win.panelColor
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.lineColor }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 8
+                    spacing: 6
+
+                    Label {
+                        text: backend.hasSequence ? backend.name : qsTr("Plasmid")
+                        font.pixelSize: 17
+                        font.bold: true
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 280
+                    }
+                    Rectangle {
+                        visible: backend.dirty
+                        width: 8; height: 8; radius: 4
+                        color: theme.accent
+                    }
+                    Label {
+                        visible: backend.hasSequence
+                        color: win.mutedColor
+                        text: qsTr("%1 bp").arg(win.formatNumber(backend.length)) + "  ·  " +
+                              (backend.circular ? qsTr("circular") : qsTr("linear")) +
+                              (backend.fileName ? "  ·  " + backend.fileName : "")
+                        elide: Text.ElideMiddle
+                        Layout.fillWidth: true
+                    }
+                    Item { Layout.fillWidth: !backend.hasSequence }
+
+                    ToolButton {
+                        text: qsTr("Open")
+                        onClicked: win.guard("open")
+                    }
+                    ToolButton {
+                        visible: backend.hasSequence && backend.circular
+                        text: backend.linear ? qsTr("Circular") : qsTr("Linear")
+                        onClicked: backend.linear = !backend.linear
+                    }
+                    ToolButton {
+                        visible: backend.hasSequence
+                        text: qsTr("Enzymes")
+                        checkable: true
+                        checked: win.enzymesVisible
+                        onClicked: win.enzymesVisible = !win.enzymesVisible
+                    }
+                    ToolButton {
+                        visible: backend.hasSequence
+                        text: qsTr("Export")
+                        onClicked: backend.exportDialog()
+                    }
+                    ToolButton {
+                        text: "?"
+                        onClicked: win.helpVisible = !win.helpVisible
+                    }
+                }
+            }
+
+            // Problems are said in the window, not swallowed.
+            Rectangle {
+                Layout.fillWidth: true
+                visible: backend.error !== ""
+                Layout.preferredHeight: visible ? errorText.implicitHeight + 20 : 0
+                color: "#3a1d1f"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 8
+                    Label {
+                        id: errorText
+                        text: backend.error
+                        color: "#ffb4ab"
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    ToolButton {
+                        text: "×"
+                        font.pixelSize: 18
+                        onClicked: backend.clearError()
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                // The map, on white paper as it will be exported.
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    Rectangle {
+                        id: paper
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        visible: backend.hasSequence
+                        color: "white"
+                        radius: theme.radius
+
+                        PlasmidMap {
+                            id: mapView
+                            anchors.fill: parent
+                            anchors.margins: Math.max(8, theme.radius)
+                            document: backend
+                            accent: theme.accent
+                            onActivated: feature => { backend.select(feature); win.editSelected() }
+                        }
+                    }
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        visible: !backend.hasSequence
+                        spacing: 14
+                        Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Open a GenBank or FASTA file to draw its map")
+                            font.pixelSize: 18
+                        }
+                        Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Or drop one here.")
+                            color: win.mutedColor
+                        }
+                        Button {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Open…")
+                            highlighted: true
+                            Material.foreground: theme.accentForeground
+                            onClicked: backend.openDialog()
+                        }
+                    }
+                }
+
+                // Side panel: the selected feature, or the enzyme list.
+                Rectangle {
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: visible ? 320 : 0
+                    visible: backend.hasSequence && (win.enzymesVisible || backend.selected >= 0)
+                    color: win.panelColor
+                    Rectangle { anchors.left: parent.left; height: parent.height; width: 1; color: win.lineColor }
+
+                    EnzymePanel {
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        visible: win.enzymesVisible
+                    }
+                    FeaturePanel {
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        visible: !win.enzymesVisible && backend.selected >= 0
+                        onEditRequested: win.editSelected()
+                    }
+                }
+            }
+
+            // Search for a motif or primer on both strands.
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: visible ? 76 : 0
+                visible: win.searching && backend.hasSequence
+                color: win.panelColor
+                Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: win.lineColor }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 8
+                    anchors.topMargin: 8
+                    spacing: 8
+                    TextField {
+                        id: searchField
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: 520
+                        placeholderText: qsTr("Motif or primer")
+                        font.family: "monospace"
+                        onTextEdited: backend.search(text)
+                        Keys.onReturnPressed: event => backend.nextHit(event.modifiers & Qt.ShiftModifier ? -1 : 1)
+                        Keys.onEnterPressed: event => backend.nextHit(event.modifiers & Qt.ShiftModifier ? -1 : 1)
+                        Keys.onEscapePressed: { win.searching = false; backend.clearSearch() }
+                    }
+                    Label {
+                        color: win.mutedColor
+                        text: backend.motif === "" ? ""
+                              : backend.hitCount === 0 ? qsTr("No matches")
+                              : qsTr("%1 of %2").arg(backend.currentHit + 1).arg(qsTr("%n matches", "", backend.hitCount))
+                    }
+                    ToolButton { text: "↑"; enabled: backend.hitCount > 0; onClicked: backend.nextHit(-1) }
+                    ToolButton { text: "↓"; enabled: backend.hitCount > 0; onClicked: backend.nextHit(1) }
+                    Item { Layout.fillWidth: true }
+                    ToolButton { text: "×"; font.pixelSize: 18; onClicked: { win.searching = false; backend.clearSearch() } }
+                }
+            }
+
+            // Both strands around the cursor.
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: visible ? 140 : 0
+                visible: win.stripVisible && backend.hasSequence
+                color: "#121215"
+                Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: win.lineColor }
+
+                Label {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.leftMargin: 16
+                    anchors.topMargin: 8
+                    color: win.mutedColor
+                    font.pixelSize: 12
+                    text: qsTr("Position %1").arg(win.formatNumber(backend.cursor + 1))
+                }
+                Label {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.rightMargin: 16
+                    anchors.topMargin: 8
+                    color: win.mutedColor
+                    font.pixelSize: 12
+                    text: backend.status
+                    elide: Text.ElideLeft
+                    width: parent.width / 2
+                    horizontalAlignment: Text.AlignRight
+                }
+                SequenceStrip {
+                    anchors.fill: parent
+                    anchors.topMargin: 26
+                    document: backend
+                    accent: theme.accent
+                    accentForeground: theme.accentForeground
+                }
+            }
+        }
+
+        HelpOverlay {
+            anchors.fill: parent
+            visible: win.helpVisible
+            onDismissed: win.helpVisible = false
+        }
+    }
+
+    FeatureDialog {
+        id: featureDialog
+        anchors.centerIn: parent
+    }
+
+    Dialog {
+        id: confirmDialog
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Save changes to %1?").arg(backend.name)
+        Material.roundedScale: theme.radius
+
+        Label {
+            text: qsTr("Your edits will be lost if you don't save them.")
+            wrapMode: Text.Wrap
+            width: 360
+        }
+
+        footer: DialogButtonBox {
+            Button {
+                text: qsTr("Discard")
+                flat: true
+                DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
+            }
+            Button {
+                text: qsTr("Cancel")
+                flat: true
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+            Button {
+                text: qsTr("Save")
+                highlighted: true
+                Material.foreground: theme.accentForeground
+                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+            }
+            onDiscarded: { confirmDialog.close(); win.run(win.pendingAction) }
+        }
+        onAccepted: {
+            // Saving may ask for a file name first; the action runs once
+            // the changes are on disk.
+            win.saveThen = win.pendingAction
+            backend.save()
+        }
+    }
+
+    property string saveThen: ""
+    Connections {
+        target: backend
+        function onHistoryChanged() {
+            if (!backend.dirty && win.saveThen !== "") {
+                const action = win.saveThen
+                win.saveThen = ""
+                win.run(action)
+            }
+        }
+        function onDialogCancelled() { win.saveThen = "" }
+        function onErrorChanged() { if (backend.error !== "") win.saveThen = "" }
+    }
+}

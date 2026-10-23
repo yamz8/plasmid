@@ -1,0 +1,491 @@
+#include "backend.h"
+
+#include <QColor>
+#include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
+
+#include "enzymes.h"
+#include "filepicker.h"
+
+namespace {
+QString localPath(const QString &pathOrUrl) {
+    const QUrl url(pathOrUrl);
+    return url.isLocalFile() ? url.toLocalFile() : pathOrUrl;
+}
+} // namespace
+
+Backend::Backend(FilePicker *picker, QObject *parent) : QObject(parent), m_picker(picker) {
+    if (m_picker) {
+        connect(m_picker, &FilePicker::openSelected, this, [this](const QUrl &url) { openFile(url.toString()); });
+        connect(m_picker, &FilePicker::saveSelected, this, [this](const QUrl &url) { saveTo(url.toString()); });
+        connect(m_picker, &FilePicker::exportSelected, this, [this](const QUrl &url, const QString &format) {
+            QString path = url.toLocalFile();
+            const QString suffix = QFileInfo(path).suffix().toLower();
+            if (suffix != "svg" && suffix != "png")
+                path += "." + format;
+            exportTo(path);
+        });
+        connect(m_picker, &FilePicker::failed, this, &Backend::setError);
+        connect(m_picker, &FilePicker::cancelled, this, &Backend::dialogCancelled);
+    }
+}
+
+QString Backend::fileName() const {
+    const QString path = m_savePath.isEmpty() ? m_sourcePath : m_savePath;
+    return path.isEmpty() ? QString() : QFileInfo(path).fileName();
+}
+
+QStringList Backend::featureTypes() const {
+    return {"CDS", "gene", "promoter", "terminator", "rep_origin", "primer_bind", "protein_bind", "RBS",
+            "misc_feature"};
+}
+
+QVariantMap Backend::featureMap(int index) const {
+    const Feature &feature = m_plasmid.features[index];
+    QVariantList qualifiers;
+    for (const auto &q : feature.qualifiers) {
+        // Colors are shown as the swatch, not as text.
+        if (q.key.startsWith("ApEinfo_"))
+            continue;
+        qualifiers << QVariantMap{{"key", q.key}, {"value", q.flag ? QString() : q.value}};
+    }
+    return {{"index", index},
+            {"type", feature.type},
+            {"label", feature.label()},
+            {"start", feature.start()},
+            {"end", feature.end()},
+            {"strand", feature.strand},
+            {"length", feature.length()},
+            {"color", feature.color().name()},
+            {"location", formatLocation(feature)},
+            {"qualifiers", qualifiers}};
+}
+
+QVariantList Backend::features() const {
+    QVariantList list;
+    for (int i = 0; i < m_plasmid.features.size(); ++i)
+        list << featureMap(i);
+    return list;
+}
+
+QVariantMap Backend::selection() const {
+    return m_selected >= 0 && m_selected < m_plasmid.features.size() ? featureMap(m_selected) : QVariantMap();
+}
+
+QVariantList Backend::enzymes() const {
+    QVariantList list;
+    for (const auto &enzyme : commonEnzymes())
+        list << QVariantMap{{"name", enzyme.name},
+                            {"site", QString::fromLatin1(enzyme.site)},
+                            {"enabled", !m_disabledEnzymes.contains(enzyme.name)},
+                            {"count", m_cutCounts.value(enzyme.name)}};
+    return list;
+}
+
+MapOptions Backend::mapOptions() const {
+    MapOptions options;
+    options.linear = linear();
+    options.rotation = m_rotation;
+    options.sites = m_sites;
+    options.selected = m_selected;
+    options.cursor = m_cursor;
+    options.hits = m_hits;
+    return options;
+}
+
+void Backend::setError(const QString &message) {
+    if (m_error == message)
+        return;
+    m_error = message;
+    emit errorChanged();
+}
+
+void Backend::clearError() {
+    setError({});
+}
+
+void Backend::setStatus(const QString &message) {
+    m_status = message;
+    emit statusChanged();
+}
+
+bool Backend::openFile(const QString &pathOrUrl) {
+    const QString path = localPath(pathOrUrl);
+    const ParseResult result = loadSequenceFile(path);
+    QStringList errors, warnings;
+    for (const auto &problem : result.problems) {
+        const QString text = problem.line > 0 ? tr("line %1: %2").arg(problem.line).arg(problem.message)
+                                              : problem.message;
+        (problem.error ? errors : warnings) << text;
+    }
+    if (!result.ok()) {
+        setError(tr("Could not open %1: %2").arg(QFileInfo(path).fileName(), errors.join("; ")));
+        return false;
+    }
+    load(result.plasmid, path);
+    setError({});
+    setStatus(warnings.isEmpty() ? QString() : warnings.join("; "));
+    return true;
+}
+
+void Backend::load(const Plasmid &plasmid, const QString &path) {
+    m_plasmid = plasmid;
+    m_sourcePath = QFileInfo(path).absoluteFilePath();
+    m_savePath.clear();
+    m_undo.clear();
+    m_redo.clear();
+    m_state = m_savedState = m_nextState++;
+    m_selected = -1;
+    m_rotation = 0;
+    m_linear = false;
+    m_cursor = 0;
+    m_motif.clear();
+    m_hits.clear();
+    m_currentHit = -1;
+    recomputeSites();
+    emit documentChanged();
+    emit historyChanged();
+    emit featuresChanged();
+    emit selectionChanged();
+    emit viewChanged();
+    emit cursorChanged();
+    emit searchChanged();
+    emit sitesChanged();
+    emit mapChanged();
+}
+
+void Backend::openDialog() {
+    if (m_picker)
+        m_picker->openSequence(QUrl::fromLocalFile(QFileInfo(m_sourcePath).absolutePath()));
+}
+
+void Backend::save() {
+    if (!hasSequence())
+        return;
+    if (m_savePath.isEmpty())
+        saveAs();
+    else
+        saveTo(m_savePath);
+}
+
+void Backend::saveAs() {
+    if (!hasSequence() || !m_picker)
+        return;
+    // The first save suggests a new name beside the source, so the original
+    // is replaced only when the person picks it on purpose.
+    const QFileInfo source(m_savePath.isEmpty() ? m_sourcePath : m_savePath);
+    const QString base = source.completeBaseName().isEmpty() ? m_plasmid.name : source.completeBaseName();
+    const QString suggested = m_savePath.isEmpty() && m_plasmid.format == "genbank" ? base + "-edited.gb"
+                                                                                     : base + ".gb";
+    m_picker->saveSequence(QUrl::fromLocalFile(QDir(source.absolutePath()).filePath(suggested)));
+}
+
+bool Backend::saveTo(const QString &pathOrUrl) {
+    const QString path = QFileInfo(localPath(pathOrUrl)).absoluteFilePath();
+    QString error;
+    Plasmid saved = m_plasmid;
+    saved.format = "genbank";
+    if (!saveGenBank(saved, path, &error)) {
+        setError(tr("Could not save %1: %2").arg(QFileInfo(path).fileName(), error));
+        return false;
+    }
+    m_plasmid.format = "genbank";
+    m_savePath = path;
+    m_savedState = m_state;
+    setError({});
+    setStatus(tr("Saved %1").arg(QFileInfo(path).fileName()));
+    emit documentChanged();
+    emit historyChanged();
+    return true;
+}
+
+void Backend::exportDialog() {
+    if (!hasSequence() || !m_picker)
+        return;
+    const QFileInfo source(m_savePath.isEmpty() ? m_sourcePath : m_savePath);
+    m_picker->exportMap(QUrl::fromLocalFile(QDir(source.absolutePath()).filePath(source.completeBaseName() + ".svg")));
+}
+
+bool Backend::exportTo(const QString &pathOrUrl) {
+    const QString path = localPath(pathOrUrl);
+    QString error;
+    if (!exportMap(m_plasmid, mapOptions(), path, 3000, &error)) {
+        setError(tr("Could not export %1: %2").arg(QFileInfo(path).fileName(), error));
+        return false;
+    }
+    setError({});
+    setStatus(tr("Exported %1").arg(QFileInfo(path).fileName()));
+    return true;
+}
+
+void Backend::commit() {
+    m_undo << Snapshot{m_plasmid.features, m_selected, m_state};
+    m_redo.clear();
+    m_state = m_nextState++;
+}
+
+void Backend::restore(const Snapshot &snapshot) {
+    m_plasmid.features = snapshot.features;
+    m_selected = snapshot.selected < m_plasmid.features.size() ? snapshot.selected : -1;
+    m_state = snapshot.state;
+    emit featuresChanged();
+    emit selectionChanged();
+    emit historyChanged();
+    emit mapChanged();
+}
+
+void Backend::undo() {
+    if (m_undo.isEmpty())
+        return;
+    m_redo << Snapshot{m_plasmid.features, m_selected, m_state};
+    restore(m_undo.takeLast());
+}
+
+void Backend::redo() {
+    if (m_redo.isEmpty())
+        return;
+    m_undo << Snapshot{m_plasmid.features, m_selected, m_state};
+    restore(m_redo.takeLast());
+}
+
+void Backend::select(int index) {
+    if (index < -1 || index >= m_plasmid.features.size())
+        index = -1;
+    if (index == m_selected)
+        return;
+    m_selected = index;
+    if (index >= 0)
+        setCursor(m_plasmid.features[index].start() - 1);
+    emit selectionChanged();
+    emit mapChanged();
+}
+
+void Backend::selectStep(int delta) {
+    // Steps through features in the order they sit on the sequence.
+    QList<int> order;
+    for (int i = 0; i < m_plasmid.features.size(); ++i)
+        if (!(m_plasmid.features[i].type == "source" && m_plasmid.features[i].length() >= length()))
+            order << i;
+    if (order.isEmpty())
+        return;
+    std::stable_sort(order.begin(), order.end(), [this](int a, int b) {
+        return m_plasmid.features[a].start() < m_plasmid.features[b].start();
+    });
+    const int at = order.indexOf(m_selected);
+    const int next = at < 0 ? (delta > 0 ? 0 : order.size() - 1) : (at + delta + order.size()) % order.size();
+    select(order[next]);
+}
+
+void Backend::setLinear(bool value) {
+    if (m_linear == value)
+        return;
+    m_linear = value;
+    emit viewChanged();
+    emit mapChanged();
+}
+
+void Backend::setRotation(double degrees) {
+    degrees = std::fmod(std::fmod(degrees, 360.0) + 360.0, 360.0);
+    if (qFuzzyCompare(m_rotation + 1, degrees + 1))
+        return;
+    m_rotation = degrees;
+    emit viewChanged();
+    emit mapChanged();
+}
+
+void Backend::setCursor(int position) {
+    if (!hasSequence())
+        return;
+    position = m_plasmid.circular ? ((position % length()) + length()) % length() : qBound(0, position, length() - 1);
+    if (position == m_cursor)
+        return;
+    m_cursor = position;
+    emit cursorChanged();
+    emit mapChanged();
+}
+
+void Backend::moveCursor(int delta) {
+    setCursor(m_cursor + delta);
+}
+
+int Backend::search(const QString &text) {
+    QString motif = text.toUpper();
+    motif.remove(QRegularExpression("[\\s0-9-]"));
+    m_motif = motif;
+    m_hits.clear();
+    m_currentHit = -1;
+    const bool valid = isValidMotif(motif.toLatin1());
+    setStatus(motif.isEmpty() || valid ? QString() : tr("A motif is made of bases and IUPAC codes (ACGT, N, R, Y, ...)"));
+    if (valid) {
+        m_hits = findMotif(m_plasmid.sequence, motif.toLatin1(), m_plasmid.circular);
+        std::stable_sort(m_hits.begin(), m_hits.end(), [](const Match &a, const Match &b) { return a.start < b.start; });
+        // The first hit at or after the cursor, so searching looks forward.
+        for (int i = 0; i < m_hits.size() && m_currentHit < 0; ++i)
+            if (m_hits[i].start >= m_cursor)
+                m_currentHit = i;
+        if (m_currentHit < 0 && !m_hits.isEmpty())
+            m_currentHit = 0;
+        if (m_currentHit >= 0)
+            setCursor(m_hits[m_currentHit].start);
+    }
+    emit searchChanged();
+    emit mapChanged();
+    return m_hits.size();
+}
+
+void Backend::nextHit(int direction) {
+    if (m_hits.isEmpty())
+        return;
+    m_currentHit = (m_currentHit + (direction < 0 ? -1 : 1) + m_hits.size()) % m_hits.size();
+    setCursor(m_hits[m_currentHit].start);
+    emit searchChanged();
+    emit mapChanged();
+}
+
+void Backend::clearSearch() {
+    m_motif.clear();
+    m_hits.clear();
+    m_currentHit = -1;
+    emit searchChanged();
+    emit mapChanged();
+}
+
+void Backend::recomputeSites() {
+    m_sites.clear();
+    m_cutCounts.clear();
+    for (const auto &enzyme : commonEnzymes()) {
+        const QList<Cut> cuts = hasSequence() ? findCuts(m_plasmid.sequence, m_plasmid.circular, enzyme) : QList<Cut>();
+        m_cutCounts.insert(enzyme.name, cuts.size());
+        if (m_disabledEnzymes.contains(enzyme.name) || (m_singleCuttersOnly && cuts.size() != 1))
+            continue;
+        for (const auto &cut : cuts)
+            m_sites << MapSite{enzyme.name, cut.position};
+    }
+    std::stable_sort(m_sites.begin(), m_sites.end(), [](const MapSite &a, const MapSite &b) { return a.position < b.position; });
+}
+
+void Backend::setEnzymeEnabled(const QString &name, bool enabled) {
+    if (enabled == !m_disabledEnzymes.contains(name))
+        return;
+    if (enabled)
+        m_disabledEnzymes.remove(name);
+    else
+        m_disabledEnzymes.insert(name);
+    recomputeSites();
+    emit sitesChanged();
+    emit mapChanged();
+}
+
+void Backend::setAllEnzymesEnabled(bool enabled) {
+    m_disabledEnzymes.clear();
+    if (!enabled)
+        for (const auto &enzyme : commonEnzymes())
+            m_disabledEnzymes.insert(enzyme.name);
+    recomputeSites();
+    emit sitesChanged();
+    emit mapChanged();
+}
+
+void Backend::setSingleCuttersOnly(bool single) {
+    if (m_singleCuttersOnly == single)
+        return;
+    m_singleCuttersOnly = single;
+    recomputeSites();
+    emit sitesChanged();
+    emit mapChanged();
+}
+
+bool Backend::applyValues(Feature *feature, const QVariantMap &values, QString *error) const {
+    if (values.contains("type")) {
+        const QString type = values.value("type").toString().trimmed();
+        if (type.isEmpty() || type.contains(' ')) {
+            *error = tr("A feature type is one word, such as CDS or promoter");
+            return false;
+        }
+        feature->type = type;
+    }
+    if (values.contains("strand"))
+        feature->strand = qBound(-1, values.value("strand").toInt(), 1);
+    if (values.contains("start") || values.contains("end")) {
+        const int start = values.value("start", feature->start()).toInt();
+        const int end = values.value("end", feature->end()).toInt();
+        // Unchanged positions keep a join's parts as they were.
+        if (feature->ranges.isEmpty() || start != feature->start() || end != feature->end()) {
+            if (start < 1 || end < 1 || start > length() || end > length()) {
+                *error = tr("Positions run from 1 to %1").arg(length());
+                return false;
+            }
+            if (start <= end)
+                feature->ranges = {Range{start - 1, end}};
+            else if (m_plasmid.circular)
+                feature->ranges = {Range{start - 1, length()}, Range{0, end}};
+            else {
+                *error = tr("On a linear sequence the start comes before the end");
+                return false;
+            }
+        }
+    }
+    if (values.contains("label"))
+        feature->setLabel(values.value("label").toString().trimmed());
+    if (values.contains("color")) {
+        const QColor color(values.value("color").toString());
+        if (color.isValid() && color != feature->color())
+            feature->setColor(color);
+    }
+    return true;
+}
+
+int Backend::addFeature(const QVariantMap &values) {
+    if (!hasSequence())
+        return -1;
+    Feature feature;
+    feature.type = "misc_feature";
+    QString error;
+    if (!applyValues(&feature, values, &error)) {
+        setError(error);
+        return -1;
+    }
+    commit();
+    m_plasmid.features << feature;
+    m_selected = m_plasmid.features.size() - 1;
+    setError({});
+    emit featuresChanged();
+    emit selectionChanged();
+    emit historyChanged();
+    emit mapChanged();
+    return m_selected;
+}
+
+bool Backend::updateFeature(int index, const QVariantMap &values) {
+    if (index < 0 || index >= m_plasmid.features.size())
+        return false;
+    Feature feature = m_plasmid.features[index];
+    QString error;
+    if (!applyValues(&feature, values, &error)) {
+        setError(error);
+        return false;
+    }
+    setError({});
+    if (feature == m_plasmid.features[index])
+        return true;
+    commit();
+    m_plasmid.features[index] = feature;
+    emit featuresChanged();
+    emit selectionChanged();
+    emit historyChanged();
+    emit mapChanged();
+    return true;
+}
+
+void Backend::removeFeature(int index) {
+    if (index < 0 || index >= m_plasmid.features.size())
+        return;
+    commit();
+    m_plasmid.features.removeAt(index);
+    m_selected = -1;
+    emit featuresChanged();
+    emit selectionChanged();
+    emit historyChanged();
+    emit mapChanged();
+}

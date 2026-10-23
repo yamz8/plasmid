@@ -1,0 +1,14 @@
+{
+  "%n matches": {
+    "one": "%n match",
+    "other": "%n matches"
+  },
+  "%n sites": {
+    "one": "%n site",
+    "other": "%n sites"
+  },
+  "%n sites on the map": {
+    "one": "%n site on the map",
+    "other": "%n sites on the map"
+  }
+}
