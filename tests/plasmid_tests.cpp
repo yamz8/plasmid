@@ -50,6 +50,32 @@ void writeFile(const QString &path, const QByteArray &contents) {
     file.write(contents);
 }
 
+// One SnapGene packet: a type byte, a big-endian length, the bytes.
+QByteArray packet(char type, const QByteArray &body) {
+    QByteArray bytes(1, type);
+    const quint32 size = body.size();
+    for (int shift : {24, 16, 8, 0})
+        bytes += char((size >> shift) & 0xff);
+    return bytes + body;
+}
+
+QByteArray snapGeneFile() {
+    QByteArray cookie("SnapGene");
+    cookie += QByteArray("\x00\x01\x00\x0f\x00\x0e", 6);
+    const QByteArray features = R"(<?xml version="1.0"?><Features nextValidID="4">
+<Feature name="wraps" type="misc_feature" directionality="1"><Segment range="35-5" color="#3366cc"/></Feature>
+<Feature name="KanR" type="CDS" directionality="2"><Segment range="21-25" color="#ffffff"/><Segment range="11-20" color="#ffffff"/>
+<Q name="label"><V text="ignored"/></Q><Q name="note"><V text="&lt;html&gt;&lt;body&gt;kanamycin &amp;amp; more&lt;/body&gt;&lt;/html&gt;"/></Q>
+<Q name="codon_start"><V int="1"/></Q></Feature>
+<Feature name="spliced" type="CDS" directionality="1"><Segment range="1-4"/><Segment range="5-8" type="gap"/><Segment range="9-12"/></Feature>
+</Features>)";
+    const QByteArray primers = R"(<?xml version="1.0"?><Primers><Primer name="fwd" sequence="GGATCC">
+<BindingSite location="11-16" boundStrand="0"/><BindingSite location="11-16" boundStrand="0" simplified="1"/></Primer></Primers>)";
+    const QByteArray notes = R"(<Notes><Description>&lt;html&gt;&lt;body&gt;A test vector&lt;/body&gt;&lt;/html&gt;</Description></Notes>)";
+    return packet(0x09, cookie) + packet(0x00, "\x01" "atgcatgcatggatccggggaaaaccccttgaattcaaaa") +
+           packet(0x0A, features) + packet(0x05, primers) + packet(0x06, notes) + packet(0x11, "skipped");
+}
+
 QByteArray readFile(const QString &path) {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
@@ -163,6 +189,53 @@ private slots:
 
         QVERIFY(!parseGenBank("LOCUS       empty 0 bp DNA circular\n//\n").ok());
         QVERIFY(!parseSequence("hello").ok());
+    }
+
+    void snapGeneParses()
+    {
+        const QByteArray data = snapGeneFile();
+        QVERIFY(isSnapGene(data));
+        const ParseResult result = parseSequence(data);
+        QVERIFY(result.ok());
+        const Plasmid &p = result.plasmid;
+        QCOMPARE(p.format, QString("snapgene"));
+        QVERIFY(p.circular);
+        QCOMPARE(p.length(), 40);
+        QCOMPARE(p.sequence.left(10), QByteArray("ATGCATGCAT"));
+        QCOMPARE(p.description, QString("A test vector"));
+        QCOMPARE(p.features.size(), 4);
+
+        // A segment that ends before it starts runs across the origin.
+        QCOMPARE(p.features[0].ranges, (QList<Range>{{34, 40}, {0, 5}}));
+        QCOMPARE(p.features[0].color(), QColor("#3366cc"));
+        // Touching segments, listed from the 5' end of a reverse feature,
+        // are one stretch; white is no color at all.
+        const Feature &kan = p.features[1];
+        QCOMPARE(kan.ranges, (QList<Range>{{10, 25}}));
+        QCOMPARE(kan.strand, -1);
+        QCOMPARE(kan.label(), QString("KanR"));
+        QCOMPARE(kan.qualifier("note"), QString("kanamycin & more"));
+        QCOMPARE(kan.color(), Feature::defaultColor("CDS"));
+        int labels = 0;
+        for (const auto &q : kan.qualifiers)
+            labels += q.key == "label";
+        QCOMPARE(labels, 1);
+        // Gaps are left out of the location.
+        QCOMPARE(p.features[2].ranges, (QList<Range>{{0, 4}, {8, 12}}));
+        // A primer's binding site is listed twice and read once.
+        QCOMPARE(p.features[3].type, QString("primer_bind"));
+        QCOMPARE(p.features[3].ranges, (QList<Range>{{10, 16}}));
+
+        // Saved as GenBank, it reads back the same.
+        const ParseResult again = parseGenBank(writeGenBank(p));
+        QVERIFY(again.ok());
+        QCOMPARE(again.plasmid.features, p.features);
+
+        // A cut-short file says so instead of guessing.
+        QVERIFY(!parseSnapGene(data.left(30)).ok());
+        QTemporaryDir dir;
+        writeFile(dir.filePath("pKan.dna"), data);
+        QCOMPARE(loadSequenceFile(dir.filePath("pKan.dna")).plasmid.name, QString("pKan"));
     }
 
     void fastaParses()

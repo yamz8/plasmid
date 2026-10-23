@@ -383,6 +383,10 @@ QByteArray reverseComplement(const QByteArray &sequence) {
     return result;
 }
 
+bool isBase(char c) {
+    return baseBits(c);
+}
+
 bool isValidMotif(const QByteArray &motif) {
     if (motif.isEmpty())
         return false;
@@ -714,6 +718,8 @@ ParseResult parseFasta(const QString &text) {
 }
 
 ParseResult parseSequence(const QByteArray &data) {
+    if (isSnapGene(data))
+        return parseSnapGene(data);
     const QString text = QString::fromUtf8(data);
     const QString start = text.trimmed();
     if (start.startsWith('>') || start.startsWith(';'))
@@ -745,7 +751,8 @@ ParseResult loadSequenceFile(const QString &path) {
     }
     ParseResult result = parseSequence(file.readAll());
     // A FASTA title is often a long description; the file name reads better.
-    if (result.plasmid.format == "fasta" && (result.plasmid.name.isEmpty() || result.plasmid.name == "Untitled"))
+    if ((result.plasmid.format == "fasta" || result.plasmid.format == "snapgene") &&
+        (result.plasmid.name.isEmpty() || result.plasmid.name == "Untitled"))
         result.plasmid.name = QFileInfo(path).completeBaseName();
     return result;
 }

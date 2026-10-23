@@ -32,7 +32,7 @@ struct Command {
         parser.addHelpOption();
         parser.addPositionalArgument(name, description, name);
         if (file)
-            parser.addPositionalArgument("file", "GenBank (.gb, .gbk) or FASTA file", "<file>");
+            parser.addPositionalArgument("file", "GenBank (.gb, .gbk), SnapGene (.dna) or FASTA file", "<file>");
         parser.addOption({"json", "Print the result as JSON"});
     }
     bool json() const { return parser.isSet("json"); }

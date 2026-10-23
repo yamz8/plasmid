@@ -64,7 +64,7 @@ struct Plasmid {
     QString description;
     QByteArray sequence;
     bool circular = true;
-    QString format; // "genbank" or "fasta"
+    QString format; // "genbank", "fasta" or "snapgene"
     // The GenBank lines between LOCUS and FEATURES, kept verbatim on save.
     QString header;
     QString molecule = "DNA";
@@ -87,6 +87,9 @@ struct ParseResult {
 
 ParseResult parseGenBank(const QString &text);
 ParseResult parseFasta(const QString &text);
+// SnapGene's binary .dna files, read for their sequence, features and primers.
+bool isSnapGene(const QByteArray &data);
+ParseResult parseSnapGene(const QByteArray &data);
 // Picks the format from the content, so a FASTA file named .gb still opens.
 ParseResult parseSequence(const QByteArray &data);
 ParseResult loadSequenceFile(const QString &path);
@@ -115,3 +118,5 @@ struct Match {
 // IUPAC-aware search of both strands, wrapping past the origin when circular.
 QList<Match> findMotif(const QByteArray &sequence, const QByteArray &motif, bool circular);
 bool isValidMotif(const QByteArray &motif);
+// A base or IUPAC code, in either case.
+bool isBase(char c);

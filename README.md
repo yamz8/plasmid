@@ -5,7 +5,7 @@ and slides.
 
 ![Plasmid showing pUC19 with its single-cutter restriction sites](docs/screenshot.png)
 
-Plasmid reads GenBank (`.gb`, `.gbk`) and FASTA files, and draws features as
+Plasmid reads GenBank (`.gb`, `.gbk`), SnapGene (`.dna`) and FASTA files, and draws features as
 arcs with arrows for their strand, the name and length in the middle, a ruler
 ring of positions, and restriction sites as labeled lines outside the ring.
 Labels move apart so none overlap. The map on screen and the exported SVG or
@@ -17,7 +17,7 @@ PNG come from the same C++ painter, so what you export is exactly what you see.
 
 ## What it does
 
-- **Opens** GenBank and FASTA through the desktop's file chooser, or by
+- **Opens** GenBank, SnapGene (`.dna`) and FASTA through the desktop's file chooser, or by
   dropping a file on the window. Features with any location GenBank allows
   are read, including `join(2500..2686,1..100)` across the origin,
   `complement(...)`, partial `<1..>200` ends and single bases. Problems are

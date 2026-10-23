@@ -25,6 +25,7 @@ SOURCES += \
     src/maplayout.cpp \
     src/mapitem.cpp \
     src/plasmid.cpp \
+    src/snapgene.cpp \
     src/portalfilepicker.cpp \
     src/stripitem.cpp \
     src/theme.cpp \

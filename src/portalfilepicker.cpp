@@ -69,7 +69,7 @@ void registerPortalFilterTypes() {
 
 PortalFileFilter sequenceFilter() {
     return {QObject::tr("GenBank and FASTA"),
-            {{0, "*.gb"}, {0, "*.gbk"}, {0, "*.genbank"}, {0, "*.ape"}, {0, "*.fa"}, {0, "*.fasta"},
+            {{0, "*.gb"}, {0, "*.gbk"}, {0, "*.genbank"}, {0, "*.ape"}, {0, "*.dna"}, {0, "*.fa"}, {0, "*.fasta"},
              {0, "*.fna"}, {0, "*.fas"}, {0, "*.txt"}}};
 }
 

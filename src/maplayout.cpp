@@ -43,6 +43,19 @@ QFont font(int pixels, bool bold = false) {
     return f;
 }
 
+// A label in its feature's hue, darkened until it reads on white with the
+// 4.5:1 contrast WCAG asks of text, however pale the feature is drawn.
+QColor labelColor(const QColor &color) {
+    auto luminance = [](const QColor &c) {
+        auto channel = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * channel(c.redF()) + 0.7152 * channel(c.greenF()) + 0.0722 * channel(c.blueF());
+    };
+    QColor label = color.darker(150);
+    for (int i = 0; i < 20 && 1.05 / (luminance(label) + 0.05) < 4.5; ++i)
+        label = label.darker(115);
+    return label;
+}
+
 QPointF polar(double radius, double angle) {
     return {radius * std::sin(angle), -radius * std::cos(angle)};
 }
@@ -352,7 +365,7 @@ void layoutCircular(MapLayout &layout, const Plasmid &plasmid, const MapOptions 
         const QString text = texts[i];
         if (text.isEmpty())
             continue;
-        pending << PendingLabel{text, featureFont, feature.color().darker(150), i, angleOf(middle),
+        pending << PendingLabel{text, featureFont, labelColor(feature.color()), i, angleOf(middle),
                                 radius + (isPrimer(feature) ? PrimerBand : Band) / 2, {},
                                 QFontMetricsF(featureFont).horizontalAdvance(text), labelRank(feature),
                                 double(feature.length())};
@@ -592,7 +605,7 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
             outsideWidths << width;
             outsideTops << widest.bottom();
             outsideRanks << labelRank(feature);
-            outside << LabelShape{text, {}, featureFont, color.darker(150), {}, i};
+            outside << LabelShape{text, {}, featureFont, labelColor(color), {}, i};
         }
     }
     // Named features first, then the rest in the room left; each set right
