@@ -138,12 +138,14 @@ Dialog {
         Button {
             text: qsTr("Cancel")
             flat: true
+            Material.roundedScale: theme.radius
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
         }
         Button {
             text: dialog.index < 0 ? qsTr("Add") : qsTr("Save")
-            highlighted: true
+            Material.background: theme.accent
             Material.foreground: theme.accentForeground
+            Material.roundedScale: theme.radius
             DialogButtonBox.buttonRole: DialogButtonBox.ApplyRole
             onClicked: dialog.apply()
         }

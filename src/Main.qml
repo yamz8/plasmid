@@ -341,7 +341,8 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: visible ? 140 : 0
-                visible: win.stripVisible && backend.hasSequence
+                // A short window keeps its height for the map.
+                visible: win.stripVisible && backend.hasSequence && win.height >= 520
                 color: "#121215"
                 Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: win.lineColor }
 
@@ -405,17 +406,20 @@ ApplicationWindow {
             Button {
                 text: qsTr("Discard")
                 flat: true
+                Material.roundedScale: theme.radius
                 DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
             }
             Button {
                 text: qsTr("Cancel")
                 flat: true
+                Material.roundedScale: theme.radius
                 DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
             }
             Button {
                 text: qsTr("Save")
-                highlighted: true
+                Material.background: theme.accent
                 Material.foreground: theme.accentForeground
+                Material.roundedScale: theme.radius
                 DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
             }
             onDiscarded: { confirmDialog.close(); win.run(win.pendingAction) }
