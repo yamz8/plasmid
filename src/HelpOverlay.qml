@@ -16,6 +16,7 @@ Rectangle {
 
     readonly property var shortcuts: [
         ["Ctrl+O", qsTr("Open a GenBank or FASTA file")],
+        ["1 … 9", qsTr("Open a recent file, before one is open")],
         ["Space", qsTr("Switch between circular and linear view")],
         ["E", qsTr("Show or hide the enzyme list")],
         ["/", qsTr("Search for a motif or primer")],

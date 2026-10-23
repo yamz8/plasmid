@@ -1,6 +1,10 @@
 {
   "%1 bp": "%1 pb",
   "%1 of %2": "%1 sur %2",
+  "+%n more": {
+    "one": "+%n de plus",
+    "other": "+%n de plus"
+  },
   "Add": "Ajouter",
   "Add a feature under the pointer or at the cursor": "Ajouter un élément sous le pointeur ou à la position",
   "Add feature": "Ajouter un élément",
@@ -16,9 +20,12 @@
   "Could not listen for the file chooser's answer.": "Impossible d’écouter la réponse du sélecteur de fichiers.",
   "Could not open %1: %2": "Impossible d’ouvrir %1 : %2",
   "Could not save %1: %2": "Impossible d’enregistrer %1 : %2",
+  "Cut more than once": "Coupent plusieurs fois",
+  "Cut once": "Coupent une fois",
   "Delete": "Supprimer",
   "Delete the selected feature": "Supprimer l’élément sélectionné",
   "Discard": "Abandonner",
+  "Don't cut": "Ne coupent pas",
   "Edit": "Modifier",
   "Edit feature": "Modifier l’élément",
   "Edit the selected feature": "Modifier l’élément sélectionné",
@@ -64,6 +71,7 @@
   },
   "On a linear sequence the start comes before the end": "Sur une séquence linéaire, le début précède la fin",
   "Open": "Ouvrir",
+  "Open a recent file, before one is open": "Ouvrir un fichier récent, avant qu'un fichier soit ouvert",
   "Open…": "Ouvrir…",
   "Open a GenBank or FASTA file": "Ouvrir un fichier GenBank ou FASTA",
   "Open a GenBank or FASTA file to draw its map": "Ouvrez un fichier GenBank ou FASTA pour dessiner sa carte",
@@ -75,6 +83,7 @@
   "Positions run from 1 to %1": "Les positions vont de 1 à %1",
   "Qualifiers": "Qualificateurs",
   "Quit": "Quitter",
+  "Recent": "Récents",
   "Redo": "Rétablir",
   "Restriction enzymes": "Enzymes de restriction",
   "Reverse (−)": "Inverse (−)",
@@ -99,6 +108,7 @@
   "Switch between circular and linear view": "Basculer entre vue circulaire et linéaire",
   "The desktop's file chooser (xdg-desktop-portal) is not available.": "Le sélecteur de fichiers du bureau (xdg-desktop-portal) n’est pas disponible.",
   "The file chooser failed: %1": "Le sélecteur de fichiers a échoué : %1",
+  "Try the pUC19 example": "Essayer l'exemple pUC19",
   "Undo": "Annuler",
   "Your edits will be lost if you don't save them.": "Vos modifications seront perdues si vous ne les enregistrez pas."
 }

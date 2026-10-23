@@ -3,7 +3,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// Which enzymes the map shows, and how often each cuts.
+// Which enzymes the map shows, and how often each cuts. Those that cut come
+// first; the rest are dimmed below them.
 ColumnLayout {
     id: panel
     spacing: 8
@@ -24,16 +25,13 @@ ColumnLayout {
         Layout.leftMargin: -8
     }
     RowLayout {
-        Button {
+        Layout.leftMargin: -8
+        ThemedButton {
             text: qsTr("All")
-            flat: true
-            Material.roundedScale: theme.radius
             onClicked: backend.setAllEnzymesEnabled(true)
         }
-        Button {
+        ThemedButton {
             text: qsTr("None")
-            flat: true
-            Material.roundedScale: theme.radius
             onClicked: backend.setAllEnzymesEnabled(false)
         }
     }
@@ -44,16 +42,30 @@ ColumnLayout {
         clip: true
         model: backend.enzymes
         ScrollBar.vertical: ScrollBar {}
+        section.property: "group"
+        section.delegate: Label {
+            required property string section
+            width: list.width - 8
+            topPadding: 10
+            bottomPadding: 2
+            text: section
+            color: "#8b919a"
+            font.pixelSize: 12
+        }
         delegate: ItemDelegate {
             width: list.width - 8
-            height: 40
+            height: 32
+            leftPadding: 0
+            // An enzyme that doesn't cut changes nothing on the map.
+            opacity: modelData.count === 0 ? 0.5 : 1
             onClicked: backend.setEnzymeEnabled(modelData.name, !modelData.enabled)
             contentItem: RowLayout {
-                spacing: 10
+                spacing: 6
                 CheckBox {
                     checked: modelData.enabled
                     onToggled: backend.setEnzymeEnabled(modelData.name, checked)
-                    Layout.leftMargin: -10
+                    padding: 0
+                    Layout.preferredWidth: 32
                 }
                 Label {
                     text: modelData.name
@@ -67,9 +79,10 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 Label {
-                    // Enzymes that do not cut, or cut many times, stay off a
-                    // single-cutter map; the count says why.
-                    text: modelData.count === 0 ? qsTr("none") : qsTr("%n sites", "", modelData.count)
+                    // Enzymes that cut many times stay off a single-cutter
+                    // map; the count says why.
+                    visible: modelData.count > 0
+                    text: qsTr("%n sites", "", modelData.count)
                     color: modelData.count === 1 ? theme.accent : "#8b919a"
                     font.pixelSize: 12
                 }

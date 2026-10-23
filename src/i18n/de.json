@@ -1,6 +1,10 @@
 {
   "%1 bp": "%1 bp",
   "%1 of %2": "%1 von %2",
+  "+%n more": {
+    "one": "+%n weiteres",
+    "other": "+%n weitere"
+  },
   "Add": "Hinzufügen",
   "Add a feature under the pointer or at the cursor": "Element unter dem Zeiger oder an der Position hinzufügen",
   "Add feature": "Element hinzufügen",
@@ -16,9 +20,12 @@
   "Could not listen for the file chooser's answer.": "Die Antwort der Dateiauswahl konnte nicht empfangen werden.",
   "Could not open %1: %2": "%1 konnte nicht geöffnet werden: %2",
   "Could not save %1: %2": "%1 konnte nicht gespeichert werden: %2",
+  "Cut more than once": "Schneiden mehrmals",
+  "Cut once": "Schneiden einmal",
   "Delete": "Löschen",
   "Delete the selected feature": "Ausgewähltes Element löschen",
   "Discard": "Verwerfen",
+  "Don't cut": "Schneiden nicht",
   "Edit": "Bearbeiten",
   "Edit feature": "Element bearbeiten",
   "Edit the selected feature": "Ausgewähltes Element bearbeiten",
@@ -61,6 +68,7 @@
   },
   "On a linear sequence the start comes before the end": "Bei einer linearen Sequenz liegt der Anfang vor dem Ende",
   "Open": "Öffnen",
+  "Open a recent file, before one is open": "Eine zuletzt geöffnete Datei öffnen, bevor eine offen ist",
   "Open…": "Öffnen…",
   "Open a GenBank or FASTA file": "GenBank- oder FASTA-Datei öffnen",
   "Open a GenBank or FASTA file to draw its map": "Öffne eine GenBank- oder FASTA-Datei, um ihre Karte zu zeichnen",
@@ -72,6 +80,7 @@
   "Positions run from 1 to %1": "Positionen reichen von 1 bis %1",
   "Qualifiers": "Qualifier",
   "Quit": "Beenden",
+  "Recent": "Zuletzt geöffnet",
   "Redo": "Wiederholen",
   "Restriction enzymes": "Restriktionsenzyme",
   "Reverse (−)": "Rückwärts (−)",
@@ -96,6 +105,7 @@
   "Switch between circular and linear view": "Zwischen zirkulärer und linearer Ansicht wechseln",
   "The desktop's file chooser (xdg-desktop-portal) is not available.": "Die Dateiauswahl des Desktops (xdg-desktop-portal) ist nicht verfügbar.",
   "The file chooser failed: %1": "Die Dateiauswahl ist fehlgeschlagen: %1",
+  "Try the pUC19 example": "Das pUC19-Beispiel ausprobieren",
   "Undo": "Rückgängig",
   "Your edits will be lost if you don't save them.": "Deine Änderungen gehen verloren, wenn du sie nicht speicherst."
 }

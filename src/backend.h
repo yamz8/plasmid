@@ -38,6 +38,7 @@ class Backend : public QObject {
     Q_PROPERTY(int hitCount READ hitCount NOTIFY searchChanged)
     Q_PROPERTY(int currentHit READ currentHit NOTIFY searchChanged)
     Q_PROPERTY(QStringList featureTypes READ featureTypes CONSTANT)
+    Q_PROPERTY(QVariantList recentFiles READ recentFiles NOTIFY recentFilesChanged)
 
 public:
     explicit Backend(FilePicker *picker = nullptr, QObject *parent = nullptr);
@@ -65,6 +66,9 @@ public:
     int hitCount() const { return m_hits.size(); }
     int currentHit() const { return m_currentHit; }
     QStringList featureTypes() const;
+    QVariantList recentFiles() const;
+    // Where recently opened files are remembered; none are kept until set.
+    void setRecentPath(const QString &path);
 
     const Plasmid &plasmid() const { return m_plasmid; }
     const QList<Match> &hits() const { return m_hits; }
@@ -74,6 +78,9 @@ public:
 
     Q_INVOKABLE bool openFile(const QString &pathOrUrl);
     Q_INVOKABLE void openDialog();
+    // Opens pUC19, bundled in the binary, so there is a map to try.
+    Q_INVOKABLE bool openExample();
+    Q_INVOKABLE bool openRecent(int index);
     // Saves to the file chosen with Save As; until there is one, asks.
     Q_INVOKABLE void save();
     Q_INVOKABLE void saveAs();
@@ -122,6 +129,7 @@ signals:
     void dialogCancelled();
     // Anything that changes what the map draws.
     void mapChanged();
+    void recentFilesChanged();
 
 private:
     struct Snapshot {
@@ -131,6 +139,11 @@ private:
     };
 
     void load(const Plasmid &plasmid, const QString &path);
+    bool openPath(const QString &path, const QString &shownName);
+    // Where save and export dialogs start: beside the file, or in Documents.
+    QString documentFolder() const;
+    QStringList readRecent() const;
+    void remember(const QString &path);
     void commit();
     void restore(const Snapshot &snapshot);
     void recomputeSites();
@@ -141,7 +154,7 @@ private:
 
     FilePicker *m_picker = nullptr;
     Plasmid m_plasmid;
-    QString m_sourcePath, m_savePath;
+    QString m_sourcePath, m_savePath, m_recentPath;
     QList<Snapshot> m_undo, m_redo;
     int m_state = 0, m_savedState = 0, m_nextState = 1;
     QString m_error, m_status;
@@ -153,6 +166,8 @@ private:
     QList<MapSite> m_sites;
     QHash<QString, int> m_cutCounts;
     int m_cursor = 0;
+    // The map marks the cursor only once it has been moved or set.
+    bool m_cursorPlaced = false;
     QString m_motif;
     QList<Match> m_hits;
     int m_currentHit = -1;

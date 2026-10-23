@@ -19,6 +19,7 @@ namespace {
 constexpr double Backbone = 300;  // circular backbone radius
 constexpr double LaneGap = 22;    // between feature lanes, inward
 constexpr double Band = 14;       // feature arc thickness
+constexpr double PrimerBand = 5;  // primers are thin, with a barb at the 3' end
 constexpr double LabelRadius = Backbone + 56;
 constexpr double ElbowRadius = Backbone + 36;
 constexpr double LabelGap = 2;
@@ -132,42 +133,66 @@ QList<int> assignLanes(const Plasmid &plasmid, bool circular, int *laneCount) {
     return lanes;
 }
 
-QPainterPath arcBand(double a1, double a2, double radius, int arrow) {
-    const double half = Band / 2;
-    const double minimum = 3.0 / radius;
+bool isPrimer(const Feature &feature) {
+    return feature.type == "primer_bind";
+}
+
+// A feature's band around the circle, with an arrowhead at its 3' end. A
+// primer is a thin band whose head is a single barb on the outer side, as
+// primers are usually drawn, so a few short primers don't read as a pile of
+// full arrowheads.
+QPainterPath arcBand(double a1, double a2, double radius, int arrow, bool primer = false) {
+    const double half = (primer ? PrimerBand : Band) / 2;
+    const double minimum = (arrow ? (primer ? 12.0 : 8.0) : 3.0) / radius;
     if (a2 - a1 < minimum) {
         const double middle = (a1 + a2) / 2;
         a1 = middle - minimum / 2;
         a2 = middle + minimum / 2;
     }
-    const double head = arrow ? qMin(12.0 / radius, (a2 - a1) * 0.6) : 0;
+    const double head = arrow ? qMin((primer ? 5.0 : 12.0) / radius, (a2 - a1) * (primer ? 0.4 : 0.6)) : 0;
     const double from = arrow < 0 ? a1 + head : a1, to = arrow > 0 ? a2 - head : a2;
+    // A full head comes to a point on the middle of the band; a primer's
+    // barb points from the outer edge back to the inner one.
+    const double tip = primer ? radius - half : radius;
     const int steps = qMax(2, int(std::ceil((to - from) / 0.01)));
-    QPainterPath path;
-    for (int i = 0; i <= steps; ++i) {
-        const QPointF p = polar(radius + half, from + (to - from) * i / steps);
-        i ? path.lineTo(p) : path.moveTo(p);
+    QPolygonF polygon;
+    if (arrow < 0) {
+        polygon << polar(tip, a1);
+        if (primer)
+            polygon << polar(radius + half + 3, from);
     }
-    if (arrow > 0)
-        path.lineTo(polar(radius, a2));
+    for (int i = 0; i <= steps; ++i)
+        polygon << polar(radius + half, from + (to - from) * i / steps);
+    if (arrow > 0) {
+        if (primer)
+            polygon << polar(radius + half + 3, to);
+        polygon << polar(tip, a2);
+    }
     for (int i = steps; i >= 0; --i)
-        path.lineTo(polar(radius - half, from + (to - from) * i / steps));
-    if (arrow < 0)
-        path.lineTo(polar(radius, a1));
+        polygon << polar(radius - half, from + (to - from) * i / steps);
+    QPainterPath path;
+    path.addPolygon(polygon);
     path.closeSubpath();
     return path;
 }
 
-QPainterPath lineBand(double x1, double x2, double y, int arrow) {
-    const double half = Band / 2 + 1;
-    if (x2 - x1 < 3) {
+QPainterPath lineBand(double x1, double x2, double y, int arrow, bool primer = false) {
+    const double half = primer ? PrimerBand / 2 : Band / 2 + 1;
+    const double minimum = arrow ? (primer ? 12 : 8) : 3;
+    if (x2 - x1 < minimum) {
         const double middle = (x1 + x2) / 2;
-        x1 = middle - 1.5;
-        x2 = middle + 1.5;
+        x1 = middle - minimum / 2;
+        x2 = middle + minimum / 2;
     }
-    const double head = arrow ? qMin(10.0, (x2 - x1) * 0.6) : 0;
+    const double head = arrow ? qMin(primer ? 5.0 : 10.0, (x2 - x1) * (primer ? 0.4 : 0.6)) : 0;
     QPolygonF polygon;
-    if (arrow > 0)
+    if (primer && arrow > 0)
+        polygon << QPointF(x1, y - half) << QPointF(x2 - head, y - half) << QPointF(x2 - head, y - half - 3)
+                << QPointF(x2, y + half) << QPointF(x1, y + half);
+    else if (primer && arrow < 0)
+        polygon << QPointF(x1, y + half) << QPointF(x1 + head, y - half - 3) << QPointF(x1 + head, y - half)
+                << QPointF(x2, y - half) << QPointF(x2, y + half);
+    else if (arrow > 0)
         polygon << QPointF(x1, y - half) << QPointF(x2 - head, y - half) << QPointF(x2, y)
                 << QPointF(x2 - head, y + half) << QPointF(x1, y + half);
     else if (arrow < 0)
@@ -280,13 +305,15 @@ void layoutCircular(MapLayout &layout, const Plasmid &plasmid, const MapOptions 
                 arrow = 1;
             else if (feature.strand < 0 && s == 0)
                 arrow = -1;
-            shape.path.addPath(arcBand(angleOf(segments[s].start), angleOf(segments[s].end), radius, arrow));
+            shape.path.addPath(arcBand(angleOf(segments[s].start), angleOf(segments[s].end), radius, arrow,
+                                       isPrimer(feature)));
         }
         layout.features << shape;
         const double middle = (segments.first().start + segments.last().end) / 2;
         const QString text = feature.label();
         pending << PendingLabel{text, featureFont, feature.color().darker(150), i, angleOf(middle),
-                                radius + Band / 2, {}, QFontMetricsF(featureFont).horizontalAdvance(text)};
+                                radius + (isPrimer(feature) ? PrimerBand : Band) / 2, {},
+                                QFontMetricsF(featureFont).horizontalAdvance(text)};
     }
     for (const auto &[text, position] : siteLabels(options.sites)) {
         const double angle = angleOf(position);
@@ -433,7 +460,9 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
     int laneCount = 1;
     const QList<int> lanes = assignLanes(plasmid, false, &laneCount);
     layout.lanes = laneCount;
-    auto laneY = [&](int lane) { return layout.axisY + 26 + lane * 28; };
+    // Positions are ticked on the backbone itself, so lanes start below the
+    // numbers.
+    auto laneY = [&](int lane) { return layout.axisY + 46 + lane * 28; };
     layout.lanesBottom = laneY(laneCount - 1) + Band;
 
     QList<double> outsideAnchors, outsideWidths;
@@ -465,7 +494,7 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
             else
                 pieces << std::pair{seg, arrow};
             for (const auto &[piece, pieceArrow] : pieces) {
-                const QPainterPath band = lineBand(xOf(piece.start), xOf(piece.end), y, pieceArrow);
+                const QPainterPath band = lineBand(xOf(piece.start), xOf(piece.end), y, pieceArrow, isPrimer(feature));
                 shape.path.addPath(band);
                 if (band.boundingRect().width() > widest.width())
                     widest = band.boundingRect();
@@ -475,7 +504,7 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
         const QString text = feature.label();
         const double width = featureMetrics.horizontalAdvance(text);
         const QColor color = feature.color();
-        if (width + 14 < widest.width()) {
+        if (!isPrimer(feature) && width + 14 < widest.width()) {
             // Fits on the feature: white or dark text, whichever reads.
             const bool dark = color.lightnessF() > 0.62;
             layout.labels << LabelShape{text, QRectF(widest.center().x() - width / 2, y - RowHeight / 2, width, RowHeight),
@@ -488,23 +517,17 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
         }
     }
     const QList<int> rows = staircase(outsideAnchors, outsideWidths);
-    int rowCount = 0;
     for (int i = 0; i < outside.size(); ++i) {
-        rowCount = qMax(rowCount, rows[i] + 1);
         const double x = outsideAnchors[i];
         outside[i].rect = QRectF(x + 3, layout.lanesBottom + 12 + rows[i] * RowHeight, outsideWidths[i], RowHeight);
         outside[i].leader << QPointF(x, outsideTops[i]) << QPointF(x, outside[i].rect.center().y() - 5);
         layout.labels << outside[i];
     }
 
-    // The ruler runs along the bottom.
-    const double rulerY = layout.lanesBottom + 20 + rowCount * RowHeight + 8;
+    const double rulerY = layout.axisY + 2;
     layout.tickFont = font(12);
     const double step = niceStep(length / 10.0);
     const double minor = step / 5 >= 1 ? step / 5 : step;
-    TickShape axis;
-    axis.line = QLineF(xOf(0), rulerY, xOf(length), rulerY);
-    layout.ticks << axis;
     for (double p = 0; p <= length; p += minor) {
         const bool major = std::fmod(p, step) < 0.5;
         TickShape tick;
@@ -659,10 +682,15 @@ void paintMap(QPainter *painter, const MapLayout &layout, const Plasmid &plasmid
 
     // Features.
     for (const auto &shape : layout.features) {
-        const bool hovered = options.interactive && shape.feature == options.hovered;
-        painter->setPen(QPen(shape.color.darker(hovered ? 160 : 125), hovered ? 2 : 1));
-        painter->setBrush(hovered ? shape.color.lighter(118) : shape.color);
+        const bool hovered = options.interactive && shape.feature == options.hovered && shape.feature != options.selected;
+        painter->setPen(QPen(shape.color.darker(125), 1));
+        painter->setBrush(hovered ? shape.color.lighter(115) : shape.color);
         painter->drawPath(shape.path);
+        if (hovered) {
+            painter->setBrush(Qt::NoBrush);
+            painter->setPen(QPen(options.accent, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter->drawPath(shape.path);
+        }
     }
     if (options.interactive)
         for (const auto &shape : layout.features)
@@ -711,10 +739,12 @@ void paintMap(QPainter *painter, const MapLayout &layout, const Plasmid &plasmid
             painter->drawLine(line);
         }
         if (options.cursor >= 0 && options.cursor < plasmid.length()) {
-            const QLineF line = layout.markerAt(options.cursor + 0.5, 28);
-            painter->setPen(QPen(ink, 4, Qt::SolidLine, Qt::RoundCap));
+            // A thin needle across the backbone, outlined so a light accent
+            // still shows on white.
+            const QLineF line = layout.markerAt(options.cursor + 0.5, 12);
+            painter->setPen(QPen(ink, 3, Qt::SolidLine, Qt::RoundCap));
             painter->drawLine(line);
-            painter->setPen(QPen(options.accent, 2, Qt::SolidLine, Qt::RoundCap));
+            painter->setPen(QPen(options.accent, 1.5, Qt::SolidLine, Qt::RoundCap));
             painter->drawLine(line);
         }
     }

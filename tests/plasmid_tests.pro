@@ -10,3 +10,4 @@ HEADERS += ../src/backend.h ../src/enzymes.h ../src/filepicker.h ../src/maplayou
     ../src/theme.h ../src/translator.h
 SOURCES += plasmid_tests.cpp ../src/backend.cpp ../src/enzymes.cpp ../src/maplayout.cpp ../src/plasmid.cpp \
     ../src/theme.cpp ../src/translator.cpp
+RESOURCES += ../src/resources.qrc

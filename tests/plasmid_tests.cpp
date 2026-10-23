@@ -392,6 +392,92 @@ private slots:
         QCOMPARE(loadSequenceFile(copy).plasmid.features[9].label(), QString("AmpR"));
     }
 
+    void backendRemembersRecentFiles()
+    {
+        QTemporaryDir dir;
+        QStringList copies;
+        for (int i = 0; i < 11; ++i) {
+            copies << dir.filePath(QStringLiteral("copy%1.gb").arg(i));
+            QVERIFY(QFile::copy(examplePath(), copies.last()));
+        }
+        Backend backend;
+        backend.setRecentPath(dir.filePath("state/recent"));
+        QVERIFY(backend.recentFiles().isEmpty());
+        for (const QString &path : copies)
+            QVERIFY(backend.openFile(path));
+        // Newest first, and only the nine the window has keys for.
+        QVariantList recent = backend.recentFiles();
+        QCOMPARE(recent.size(), 9);
+        QCOMPARE(recent.first().toMap().value("path").toString(), copies[10]);
+        QCOMPARE(recent.last().toMap().value("path").toString(), copies[2]);
+
+        // Opening one again moves it to the top instead of repeating it.
+        QVERIFY(backend.openFile(copies[5]));
+        recent = backend.recentFiles();
+        QCOMPARE(recent.size(), 9);
+        QCOMPARE(recent.first().toMap().value("path").toString(), copies[5]);
+        QCOMPARE(recent[1].toMap().value("path").toString(), copies[10]);
+
+        // A file that is gone drops off the list.
+        QVERIFY(QFile::remove(copies[10]));
+        QCOMPARE(backend.recentFiles()[1].toMap().value("path").toString(), copies[9]);
+        QVERIFY(backend.openRecent(1));
+        QCOMPARE(backend.fileName(), QString("copy9.gb"));
+        QVERIFY(!backend.openRecent(20));
+    }
+
+    void backendOpensTheBundledExample()
+    {
+        QTemporaryDir dir;
+        FakePicker picker;
+        Backend backend(&picker);
+        backend.setRecentPath(dir.filePath("recent"));
+        QVERIFY(backend.openExample());
+        QCOMPARE(backend.name(), QString("pUC19"));
+        QCOMPARE(backend.length(), 2686);
+        // It isn't a file of the user's, so it isn't remembered, and saving
+        // starts somewhere real rather than inside the binary.
+        QVERIFY(backend.recentFiles().isEmpty());
+        QVERIFY(backend.fileName().isEmpty());
+        backend.saveAs();
+        QVERIFY(picker.lastSave.isLocalFile());
+        QVERIFY(!picker.lastSave.toLocalFile().startsWith(':'));
+        QCOMPARE(QFileInfo(picker.lastSave.toLocalFile()).fileName(), QString("pUC19-edited.gb"));
+    }
+
+    void backendMarksTheCursorOnceUsed()
+    {
+        Backend backend;
+        QVERIFY(backend.openFile(examplePath()));
+        QCOMPARE(backend.mapOptions().cursor, -1);
+        // Setting it where it already is still counts as placing it.
+        backend.setCursor(0);
+        QCOMPARE(backend.mapOptions().cursor, 0);
+        QVERIFY(backend.openFile(examplePath()));
+        QCOMPARE(backend.mapOptions().cursor, -1);
+        backend.search("GAATTC");
+        QCOMPARE(backend.mapOptions().cursor, 395);
+    }
+
+    void backendListsCuttingEnzymesFirst()
+    {
+        Backend backend;
+        QVERIFY(backend.openFile(examplePath()));
+        int previous = 0;
+        QStringList groups;
+        for (const QVariant &value : backend.enzymes()) {
+            const int count = value.toMap().value("count").toInt();
+            const int rank = count == 1 ? 0 : count > 1 ? 1 : 2;
+            QVERIFY(rank >= previous);
+            previous = rank;
+            const QString group = value.toMap().value("group").toString();
+            if (groups.isEmpty() || groups.last() != group)
+                groups << group;
+        }
+        QCOMPARE(groups, QStringList({"Cut once", "Cut more than once", "Don't cut"}));
+        QCOMPARE(backend.enzymes().first().toMap().value("name").toString(), QString("AatII"));
+    }
+
     void backendShowsSingleCutters()
     {
         Backend backend;

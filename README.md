@@ -21,10 +21,12 @@ PNG come from the same C++ painter, so what you export is exactly what you see.
   dropping a file on the window. Features with any location GenBank allows
   are read, including `join(2500..2686,1..100)` across the origin,
   `complement(...)`, partial `<1..>200` ends and single bases. Problems are
-  reported in the window with their line number.
+  reported in the window with their line number. The empty window lists the
+  last nine files you opened, and has the pUC19 example one click away.
 - **Restriction sites** for 45 common enzymes (EcoRI, BamHI, HindIII, NotI,
   XhoI, BsaI, ...), found on both strands and across the origin. Show single
-  cutters only, or every site, and switch enzymes on and off in the list.
+  cutters only, or every site, and switch enzymes on and off in the list,
+  where those that cut once come first and those that don't cut at all last.
 - **Click a feature** for its start, end, strand, length and qualifiers.
   Hovering highlights it.
 - **Sequence strip** below the map shows both strands around the cursor, with
@@ -37,7 +39,8 @@ PNG come from the same C++ painter, so what you export is exactly what you see.
   you choose it in Save As.
 - **Exports** SVG or PNG (3000 px wide) on white, without the screen's
   selection marks.
-- **Circular or linear** view.
+- **Circular or linear** view. Primers are drawn as thin barbed arrows, so
+  they stand apart from the features they prime.
 
 It follows the Omarchy theme's accent and window rounding live, and the
 language picked under Setup > Language (English, Danish, German, French and
@@ -48,6 +51,7 @@ Spanish so far).
 | Key | Action |
 | --- | --- |
 | `Ctrl+O` | Open a GenBank or FASTA file |
+| `1` … `9` | Open a recent file, from the empty window |
 | `Space` | Switch between circular and linear view |
 | `E` | Show or hide the enzyme list |
 | `/` | Search for a motif or primer |

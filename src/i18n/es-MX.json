@@ -1,6 +1,10 @@
 {
   "%1 bp": "%1 pb",
   "%1 of %2": "%1 de %2",
+  "+%n more": {
+    "one": "+%n más",
+    "other": "+%n más"
+  },
   "Add": "Agregar",
   "Add a feature under the pointer or at the cursor": "Agregar un elemento bajo el puntero o en la posición",
   "Add feature": "Agregar elemento",
@@ -16,9 +20,12 @@
   "Could not listen for the file chooser's answer.": "No se pudo escuchar la respuesta del selector de archivos.",
   "Could not open %1: %2": "No se pudo abrir %1: %2",
   "Could not save %1: %2": "No se pudo guardar %1: %2",
+  "Cut more than once": "Cortan más de una vez",
+  "Cut once": "Cortan una vez",
   "Delete": "Eliminar",
   "Delete the selected feature": "Eliminar el elemento seleccionado",
   "Discard": "Descartar",
+  "Don't cut": "No cortan",
   "Edit": "Editar",
   "Edit feature": "Editar elemento",
   "Edit the selected feature": "Editar el elemento seleccionado",
@@ -64,6 +71,7 @@
   },
   "On a linear sequence the start comes before the end": "En una secuencia lineal el inicio va antes del fin",
   "Open": "Abrir",
+  "Open a recent file, before one is open": "Abrir un archivo reciente, antes de abrir uno",
   "Open…": "Abrir…",
   "Open a GenBank or FASTA file": "Abrir un archivo GenBank o FASTA",
   "Open a GenBank or FASTA file to draw its map": "Abre un archivo GenBank o FASTA para dibujar su mapa",
@@ -75,6 +83,7 @@
   "Positions run from 1 to %1": "Las posiciones van de 1 a %1",
   "Qualifiers": "Calificadores",
   "Quit": "Salir",
+  "Recent": "Recientes",
   "Redo": "Rehacer",
   "Restriction enzymes": "Enzimas de restricción",
   "Reverse (−)": "Inversa (−)",
@@ -99,6 +108,7 @@
   "Switch between circular and linear view": "Cambiar entre vista circular y lineal",
   "The desktop's file chooser (xdg-desktop-portal) is not available.": "El selector de archivos del escritorio (xdg-desktop-portal) no está disponible.",
   "The file chooser failed: %1": "El selector de archivos falló: %1",
+  "Try the pUC19 example": "Probar el ejemplo pUC19",
   "Undo": "Deshacer",
   "Your edits will be lost if you don't save them.": "Tus cambios se perderán si no los guardas."
 }

@@ -31,8 +31,9 @@ ApplicationWindow {
     readonly property color mutedColor: "#8b919a"
     // The map keeps at least this much height; the sequence strip shows only
     // in what is left over, and shrinks to its position line otherwise.
-    readonly property int mapMinimumHeight: 300
-    readonly property int stripHeight: 140
+    // While searching the strip shows the match, so the map gives up more.
+    readonly property int mapMinimumHeight: searching ? 200 : 300
+    readonly property int stripHeight: 26 + sequenceStrip.preferredHeight
     readonly property bool stripFits: content.height - header.height - errorBanner.Layout.preferredHeight
                                       - searchBar.Layout.preferredHeight - stripHeight >= mapMinimumHeight
 
@@ -90,6 +91,16 @@ ApplicationWindow {
         }
     }
 
+    // On the empty window, 1 to 9 open the recent files listed there.
+    Instantiator {
+        model: 9
+        delegate: Shortcut {
+            sequence: String(index + 1)
+            context: Qt.ApplicationShortcut
+            enabled: !win.modal && !backend.hasSequence && index < backend.recentFiles.length
+            onActivated: backend.openRecent(index)
+        }
+    }
     Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !featureDialog.visible && !confirmDialog.visible; onActivated: win.helpVisible = !win.helpVisible }
     Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: win.guard("quit") }
     Shortcut { sequences: [StandardKey.Open]; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: win.guard("open") }
@@ -172,9 +183,13 @@ ApplicationWindow {
                     Label {
                         visible: backend.hasSequence
                         color: win.mutedColor
+                        // The file name only adds something when it isn't
+                        // just the sequence's name again.
+                        readonly property bool showFile: backend.fileName !== ""
+                                                         && backend.fileName.replace(/\.[^.]*$/, "") !== backend.name
                         text: qsTr("%1 bp").arg(win.formatNumber(backend.length)) + "  ·  " +
                               (backend.circular ? qsTr("circular") : qsTr("linear")) +
-                              (backend.fileName ? "  ·  " + backend.fileName : "")
+                              (showFile ? "  ·  " + backend.fileName : "")
                         elide: Text.ElideMiddle
                         Layout.fillWidth: true
                     }
@@ -276,11 +291,56 @@ ApplicationWindow {
                             text: qsTr("Or drop one here.")
                             color: win.mutedColor
                         }
-                        ThemedButton {
+                        RowLayout {
                             Layout.alignment: Qt.AlignHCenter
-                            text: qsTr("Open…")
-                            primary: true
-                            onClicked: backend.openDialog()
+                            Layout.topMargin: 6
+                            spacing: 8
+                            ThemedButton {
+                                text: qsTr("Open…")
+                                primary: true
+                                onClicked: backend.openDialog()
+                            }
+                            ThemedButton {
+                                text: qsTr("Try the pUC19 example")
+                                onClicked: backend.openExample()
+                            }
+                        }
+                        Label {
+                            visible: backend.recentFiles.length > 0
+                            Layout.topMargin: 24
+                            Layout.preferredWidth: 460
+                            text: qsTr("Recent")
+                            color: win.mutedColor
+                            font.pixelSize: 12
+                        }
+                        Repeater {
+                            model: backend.recentFiles
+                            delegate: ItemDelegate {
+                                Layout.preferredWidth: 460
+                                Layout.preferredHeight: 40
+                                Material.roundedScale: theme.radius
+                                onClicked: backend.openRecent(index)
+                                contentItem: RowLayout {
+                                    spacing: 14
+                                    Label {
+                                        text: index + 1
+                                        font.family: "monospace"
+                                        color: theme.accent
+                                    }
+                                    Label {
+                                        text: modelData.name
+                                        elide: Text.ElideMiddle
+                                        Layout.maximumWidth: 220
+                                    }
+                                    Label {
+                                        text: modelData.folder
+                                        color: win.mutedColor
+                                        elide: Text.ElideLeft
+                                        horizontalAlignment: Text.AlignRight
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -377,6 +437,7 @@ ApplicationWindow {
                     horizontalAlignment: Text.AlignRight
                 }
                 SequenceStrip {
+                    id: sequenceStrip
                     visible: win.stripFits
                     anchors.fill: parent
                     anchors.topMargin: 26

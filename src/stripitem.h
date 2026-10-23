@@ -11,6 +11,8 @@ class StripItem : public QQuickPaintedItem {
     Q_PROPERTY(Backend *document READ backend WRITE setBackend NOTIFY backendChanged)
     Q_PROPERTY(QColor accent READ accent WRITE setAccent NOTIFY accentChanged)
     Q_PROPERTY(QColor accentForeground READ accentForeground WRITE setAccentForeground NOTIFY accentChanged)
+    // Tall enough for the strands and every feature lane it draws.
+    Q_PROPERTY(int preferredHeight READ preferredHeight CONSTANT)
 
 public:
     explicit StripItem(QQuickItem *parent = nullptr);
@@ -21,6 +23,8 @@ public:
     void setAccent(const QColor &color);
     QColor accentForeground() const { return m_accentForeground; }
     void setAccentForeground(const QColor &color);
+
+    int preferredHeight() const;
 
     void paint(QPainter *painter) override;
 

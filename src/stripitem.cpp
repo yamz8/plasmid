@@ -9,6 +9,7 @@
 namespace {
 constexpr double Margin = 34; // room for the 5' and 3' marks
 constexpr double RulerY = 4, TopY = 24, BottomY = 46, FeaturesY = 72, LaneHeight = 16;
+constexpr int MaxLanes = 3;
 
 QFont sequenceFont() {
     QFont font("monospace");
@@ -45,6 +46,10 @@ void StripItem::setAccentForeground(const QColor &color) {
     m_accentForeground = color;
     update();
     emit accentChanged();
+}
+
+int StripItem::preferredHeight() const {
+    return int(FeaturesY + MaxLanes * LaneHeight + 6);
 }
 
 double StripItem::charWidth() const {
@@ -152,6 +157,7 @@ void StripItem::paint(QPainter *painter) {
 
     // Features under the bases, in lanes.
     QList<QList<std::pair<int, int>>> lanes;
+    int hidden = 0;
     painter->setFont(small);
     for (int f = 0; f < plasmid.features.size(); ++f) {
         const Feature &feature = plasmid.features[f];
@@ -176,8 +182,10 @@ void StripItem::paint(QPainter *painter) {
             if (free)
                 break;
         }
-        if (lane >= 3)
+        if (lane >= MaxLanes) {
+            ++hidden;
             continue;
+        }
         if (lane == lanes.size())
             lanes.append(QList<std::pair<int, int>>());
         lanes[lane] << std::pair{lo, hi};
@@ -196,6 +204,19 @@ void StripItem::paint(QPainter *painter) {
                                                          feature.label());
         painter->drawText(QRectF(bar.left(), bar.bottom(), qMax(bar.width(), 200.0), 11),
                           Qt::AlignLeft | Qt::AlignVCenter, label.trimmed());
+    }
+    if (hidden > 0) {
+        // More features overlap here than there are lanes; say so rather
+        // than dropping them silently.
+        const QString more = tr("+%n more", "", hidden);
+        const QFontMetricsF smallMetrics(small);
+        const QRectF rect(width() - Margin - smallMetrics.horizontalAdvance(more) - 8,
+                          FeaturesY + (MaxLanes - 1) * LaneHeight + 3, smallMetrics.horizontalAdvance(more) + 8, 13);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(QColor("#121215"));
+        painter->drawRect(rect);
+        painter->setPen(QColor("#8b919a"));
+        painter->drawText(rect, Qt::AlignRight | Qt::AlignVCenter, more);
     }
 }
 

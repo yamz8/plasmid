@@ -8,6 +8,7 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
+#include <QStandardPaths>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QUrl>
@@ -89,6 +90,7 @@ int main(int argc, char *argv[]) {
     Theme theme;
     PortalFilePicker picker;
     Backend backend(&picker);
+    backend.setRecentPath(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + "/plasmid/recent");
 
     qmlRegisterType<MapItem>("Plasmid", 1, 0, "PlasmidMap");
     qmlRegisterType<StripItem>("Plasmid", 1, 0, "SequenceStrip");

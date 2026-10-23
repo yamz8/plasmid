@@ -2,8 +2,13 @@
 
 #include <QColor>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
+
+#include <algorithm>
 
 #include "enzymes.h"
 #include "filepicker.h"
@@ -13,6 +18,9 @@ QString localPath(const QString &pathOrUrl) {
     const QUrl url(pathOrUrl);
     return url.isLocalFile() ? url.toLocalFile() : pathOrUrl;
 }
+
+constexpr int RecentCount = 9;
+const QString ExamplePath = QStringLiteral(":/examples/pUC19.gb");
 } // namespace
 
 Backend::Backend(FilePicker *picker, QObject *parent) : QObject(parent), m_picker(picker) {
@@ -34,6 +42,57 @@ Backend::Backend(FilePicker *picker, QObject *parent) : QObject(parent), m_picke
 QString Backend::fileName() const {
     const QString path = m_savePath.isEmpty() ? m_sourcePath : m_savePath;
     return path.isEmpty() ? QString() : QFileInfo(path).fileName();
+}
+
+QString Backend::documentFolder() const {
+    const QString path = m_savePath.isEmpty() ? m_sourcePath : m_savePath;
+    if (!path.isEmpty())
+        return QFileInfo(path).absolutePath();
+    const QString documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    return QDir(documents).exists() ? documents : QDir::homePath();
+}
+
+void Backend::setRecentPath(const QString &path) {
+    m_recentPath = path;
+    emit recentFilesChanged();
+}
+
+QStringList Backend::readRecent() const {
+    QFile file(m_recentPath);
+    if (m_recentPath.isEmpty() || !file.open(QIODevice::ReadOnly))
+        return {};
+    QStringList paths;
+    for (const QString &line : QString::fromUtf8(file.readAll()).split('\n', Qt::SkipEmptyParts))
+        if (QFileInfo::exists(line) && !paths.contains(line))
+            paths << line;
+    return paths.mid(0, RecentCount);
+}
+
+void Backend::remember(const QString &path) {
+    if (m_recentPath.isEmpty())
+        return;
+    QStringList paths = readRecent();
+    paths.removeAll(path);
+    paths.prepend(path);
+    QDir().mkpath(QFileInfo(m_recentPath).absolutePath());
+    QSaveFile file(m_recentPath);
+    if (file.open(QIODevice::WriteOnly)) {
+        file.write(paths.mid(0, RecentCount).join('\n').toUtf8() + '\n');
+        file.commit();
+    }
+    emit recentFilesChanged();
+}
+
+QVariantList Backend::recentFiles() const {
+    QVariantList list;
+    const QString home = QDir::homePath();
+    for (const QString &path : readRecent()) {
+        QString folder = QFileInfo(path).absolutePath();
+        if (folder == home || folder.startsWith(home + "/"))
+            folder = "~" + folder.mid(home.size());
+        list << QVariantMap{{"path", path}, {"name", QFileInfo(path).fileName()}, {"folder", folder}};
+    }
+    return list;
 }
 
 QStringList Backend::featureTypes() const {
@@ -74,12 +133,24 @@ QVariantMap Backend::selection() const {
 }
 
 QVariantList Backend::enzymes() const {
-    QVariantList list;
+    // Enzymes that cut come first, single cutters at the top, so the useful
+    // ones are not buried under the many that never cut this sequence.
+    QList<const Enzyme *> order;
     for (const auto &enzyme : commonEnzymes())
-        list << QVariantMap{{"name", enzyme.name},
-                            {"site", QString::fromLatin1(enzyme.site)},
-                            {"enabled", !m_disabledEnzymes.contains(enzyme.name)},
-                            {"count", m_cutCounts.value(enzyme.name)}};
+        order << &enzyme;
+    auto rank = [this](const Enzyme *enzyme) {
+        const int count = m_cutCounts.value(enzyme->name);
+        return count == 1 ? 0 : count > 1 ? 1 : 2;
+    };
+    std::stable_sort(order.begin(), order.end(), [&](const Enzyme *a, const Enzyme *b) { return rank(a) < rank(b); });
+    const QStringList groups = {tr("Cut once"), tr("Cut more than once"), tr("Don't cut")};
+    QVariantList list;
+    for (const Enzyme *enzyme : order)
+        list << QVariantMap{{"name", enzyme->name},
+                            {"site", QString::fromLatin1(enzyme->site)},
+                            {"enabled", !m_disabledEnzymes.contains(enzyme->name)},
+                            {"count", m_cutCounts.value(enzyme->name)},
+                            {"group", groups[rank(enzyme)]}};
     return list;
 }
 
@@ -89,7 +160,7 @@ MapOptions Backend::mapOptions() const {
     options.rotation = m_rotation;
     options.sites = m_sites;
     options.selected = m_selected;
-    options.cursor = m_cursor;
+    options.cursor = m_cursorPlaced ? m_cursor : -1;
     options.hits = m_hits;
     return options;
 }
@@ -111,7 +182,23 @@ void Backend::setStatus(const QString &message) {
 }
 
 bool Backend::openFile(const QString &pathOrUrl) {
-    const QString path = localPath(pathOrUrl);
+    const QString path = QFileInfo(localPath(pathOrUrl)).absoluteFilePath();
+    if (!openPath(path, QFileInfo(path).fileName()))
+        return false;
+    remember(path);
+    return true;
+}
+
+bool Backend::openExample() {
+    return openPath(ExamplePath, QStringLiteral("pUC19.gb"));
+}
+
+bool Backend::openRecent(int index) {
+    const QStringList paths = readRecent();
+    return index >= 0 && index < paths.size() && openFile(paths[index]);
+}
+
+bool Backend::openPath(const QString &path, const QString &shownName) {
     const ParseResult result = loadSequenceFile(path);
     QStringList errors, warnings;
     for (const auto &problem : result.problems) {
@@ -120,7 +207,7 @@ bool Backend::openFile(const QString &pathOrUrl) {
         (problem.error ? errors : warnings) << text;
     }
     if (!result.ok()) {
-        setError(tr("Could not open %1: %2").arg(QFileInfo(path).fileName(), errors.join("; ")));
+        setError(tr("Could not open %1: %2").arg(shownName, errors.join("; ")));
         return false;
     }
     load(result.plasmid, path);
@@ -131,7 +218,8 @@ bool Backend::openFile(const QString &pathOrUrl) {
 
 void Backend::load(const Plasmid &plasmid, const QString &path) {
     m_plasmid = plasmid;
-    m_sourcePath = QFileInfo(path).absoluteFilePath();
+    // The bundled example has no folder of its own to save beside.
+    m_sourcePath = path.startsWith(':') ? QString() : QFileInfo(path).absoluteFilePath();
     m_savePath.clear();
     m_undo.clear();
     m_redo.clear();
@@ -140,6 +228,7 @@ void Backend::load(const Plasmid &plasmid, const QString &path) {
     m_rotation = 0;
     m_linear = false;
     m_cursor = 0;
+    m_cursorPlaced = false;
     m_motif.clear();
     m_hits.clear();
     m_currentHit = -1;
@@ -157,7 +246,7 @@ void Backend::load(const Plasmid &plasmid, const QString &path) {
 
 void Backend::openDialog() {
     if (m_picker)
-        m_picker->openSequence(QUrl::fromLocalFile(QFileInfo(m_sourcePath).absolutePath()));
+        m_picker->openSequence(QUrl::fromLocalFile(documentFolder()));
 }
 
 void Backend::save() {
@@ -178,7 +267,7 @@ void Backend::saveAs() {
     const QString base = source.completeBaseName().isEmpty() ? m_plasmid.name : source.completeBaseName();
     const QString suggested = m_savePath.isEmpty() && m_plasmid.format == "genbank" ? base + "-edited.gb"
                                                                                      : base + ".gb";
-    m_picker->saveSequence(QUrl::fromLocalFile(QDir(source.absolutePath()).filePath(suggested)));
+    m_picker->saveSequence(QUrl::fromLocalFile(QDir(documentFolder()).filePath(suggested)));
 }
 
 bool Backend::saveTo(const QString &pathOrUrl) {
@@ -193,6 +282,7 @@ bool Backend::saveTo(const QString &pathOrUrl) {
     m_plasmid.format = "genbank";
     m_savePath = path;
     m_savedState = m_state;
+    remember(path);
     setError({});
     setStatus(tr("Saved %1").arg(QFileInfo(path).fileName()));
     emit documentChanged();
@@ -204,7 +294,8 @@ void Backend::exportDialog() {
     if (!hasSequence() || !m_picker)
         return;
     const QFileInfo source(m_savePath.isEmpty() ? m_sourcePath : m_savePath);
-    m_picker->exportMap(QUrl::fromLocalFile(QDir(source.absolutePath()).filePath(source.completeBaseName() + ".svg")));
+    const QString base = source.completeBaseName().isEmpty() ? m_plasmid.name : source.completeBaseName();
+    m_picker->exportMap(QUrl::fromLocalFile(QDir(documentFolder()).filePath(base + ".svg")));
 }
 
 bool Backend::exportTo(const QString &pathOrUrl) {
@@ -298,9 +389,10 @@ void Backend::setCursor(int position) {
     if (!hasSequence())
         return;
     position = m_plasmid.circular ? ((position % length()) + length()) % length() : qBound(0, position, length() - 1);
-    if (position == m_cursor)
+    if (position == m_cursor && m_cursorPlaced)
         return;
     m_cursor = position;
+    m_cursorPlaced = true;
     emit cursorChanged();
     emit mapChanged();
 }
