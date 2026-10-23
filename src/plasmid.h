@@ -100,6 +100,11 @@ QString writeGenBank(const Plasmid &plasmid);
 // old file whole.
 bool saveGenBank(const Plasmid &plasmid, const QString &path, QString *error);
 
+// Which features a map shows, by index: not the source feature that spans
+// the whole record, nor a gene that a CDS or RNA of the same name already
+// draws, as NCBI records annotate every gene twice or three times.
+QList<bool> shownFeatures(const Plasmid &plasmid);
+
 QByteArray reverseComplement(const QByteArray &sequence);
 
 struct Match {

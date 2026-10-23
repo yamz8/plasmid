@@ -3,31 +3,34 @@
 #include <QDate>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QLocale>
 #include <QRegularExpression>
 #include <QSaveFile>
 
+#include <algorithm>
+#include <cstring>
+#include <iterator>
+
 namespace {
-// IUPAC codes as sets of bases: A=1, C=2, G=4, T=8.
-int baseBits(char c) {
-    switch (c & ~0x20) {
-    case 'A': return 1;
-    case 'C': return 2;
-    case 'G': return 4;
-    case 'T': case 'U': return 8;
-    case 'R': return 1 | 4;
-    case 'Y': return 2 | 8;
-    case 'S': return 2 | 4;
-    case 'W': return 1 | 8;
-    case 'K': return 4 | 8;
-    case 'M': return 1 | 2;
-    case 'B': return 2 | 4 | 8;
-    case 'D': return 1 | 4 | 8;
-    case 'H': return 1 | 2 | 8;
-    case 'V': return 1 | 2 | 4;
-    case 'N': return 15;
-    default: return 0;
+// IUPAC codes as sets of bases: A=1, C=2, G=4, T=8; 0 for anything else.
+struct BaseTable {
+    unsigned char bits[256] = {};
+    BaseTable() {
+        const std::pair<char, int> codes[] = {{'A', 1}, {'C', 2}, {'G', 4}, {'T', 8}, {'U', 8},
+                                              {'R', 5}, {'Y', 10}, {'S', 6}, {'W', 9}, {'K', 12},
+                                              {'M', 3}, {'B', 14}, {'D', 13}, {'H', 11}, {'V', 7}, {'N', 15}};
+        for (const auto &[code, value] : codes) {
+            bits[uchar(code)] = value;
+            bits[uchar(code | 0x20)] = value;
+        }
     }
+};
+
+int baseBits(char c) {
+    // A table, since a genome's site search asks this billions of times.
+    static const BaseTable table;
+    return table.bits[uchar(c)];
 }
 
 char complementBase(char c) {
@@ -208,6 +211,23 @@ bool quoteOpen(const QString &text) {
     return value.count('"') % 2 == 1;
 }
 
+// Adds a line's bases to the sequence, uppercased, skipping spaces,
+// position numbers and the extra characters given, and returns the first
+// character that is not a base, or a null QChar.
+QChar appendBases(const QString &line, QByteArray *sequence, const char *skipped = "") {
+    QChar bad;
+    for (const QChar c : line) {
+        if (c.isSpace() || c.isDigit() || (c.unicode() < 128 && c.unicode() && std::strchr(skipped, c.toLatin1())))
+            continue;
+        if (c.unicode() < 128 && baseBits(c.toLatin1())) {
+            sequence->append(c.toUpper().toLatin1());
+        } else if (bad.isNull()) {
+            bad = c;
+        }
+    }
+    return bad;
+}
+
 QString wrapped(const QString &text, int width, const QString &indent, bool breakAnywhere) {
     // Breaks at spaces where it can; long unbroken values (translations,
     // sequences) are cut at the width.
@@ -249,6 +269,12 @@ void Feature::removeQualifier(const QString &key) {
 }
 
 QString Feature::label() const {
+    // The peptides cut from a polyprotein all carry its gene's name, so
+    // their own product names tell them apart.
+    if (type.endsWith("_peptide") || type == "propeptide")
+        for (const char *key : {"label", "product"})
+            if (const QString value = qualifier(key); !value.isEmpty())
+                return value;
     for (const char *key : {"label", "gene", "product", "locus_tag", "standard_name"}) {
         const QString value = qualifier(key);
         if (!value.isEmpty())
@@ -304,6 +330,43 @@ QColor Feature::defaultColor(const QString &type) {
     return QColor("#7d8592");
 }
 
+QList<bool> shownFeatures(const Plasmid &plasmid) {
+    const auto &features = plasmid.features;
+    auto overlap = [](const Feature &a, const Feature &b) {
+        for (const auto &x : a.ranges)
+            for (const auto &y : b.ranges)
+                if (x.start < y.end && y.start < x.end)
+                    return true;
+        return false;
+    };
+    // Features other than genes, by the gene name or locus tag they carry.
+    QHash<QString, QList<int>> named;
+    for (int i = 0; i < features.size(); ++i)
+        if (features[i].type != "gene")
+            for (const char *key : {"gene", "locus_tag"})
+                if (const QString value = features[i].qualifier(key); !value.isEmpty())
+                    named[value] << i;
+    QList<bool> shown(features.size(), true);
+    for (int i = 0; i < features.size(); ++i) {
+        const Feature &feature = features[i];
+        if (feature.ranges.isEmpty() || (feature.type == "source" && feature.length() >= plasmid.length())) {
+            shown[i] = false;
+            continue;
+        }
+        if (feature.type != "gene")
+            continue;
+        for (const char *key : {"gene", "locus_tag"}) {
+            const QString value = feature.qualifier(key);
+            if (value.isEmpty())
+                continue;
+            for (int other : named.value(value))
+                if (overlap(feature, features[other]))
+                    shown[i] = false;
+        }
+    }
+    return shown;
+}
+
 QByteArray reverseComplement(const QByteArray &sequence) {
     QByteArray result(sequence.size(), Qt::Uninitialized);
     for (qsizetype i = 0; i < sequence.size(); ++i)
@@ -329,17 +392,43 @@ QList<Match> findMotif(const QByteArray &sequence, const QByteArray &motif, bool
     const QByteArray haystack = circular ? sequence + sequence.left(m - 1) : sequence;
     const int starts = circular ? n : n - m + 1;
     const QByteArray reverse = reverseComplement(motif);
-    QList<int> forwardBits, reverseBits;
+    QByteArray forwardBits(m, 0), reverseBits(m, 0);
     for (int i = 0; i < m; ++i) {
-        forwardBits << baseBits(motif[i]);
-        reverseBits << baseBits(reverse[i]);
+        forwardBits[i] = char(baseBits(motif[i]));
+        reverseBits[i] = char(baseBits(reverse[i]));
     }
     const bool palindrome = forwardBits == reverseBits;
-    auto matchesAt = [&](const QList<int> &bits, int at) {
+    // A site of plain bases in a sequence with no lowercase or U matches
+    // only its exact bytes, which a byte search finds far faster; enzyme
+    // sites are, so a genome's sites take milliseconds, not seconds.
+    const auto plain = [](const QByteArray &bytes, const char *allowed) {
+        return std::all_of(bytes.begin(), bytes.end(), [&](char c) { return c && std::strchr(allowed, c); });
+    };
+    if (plain(motif, "ACGT") && std::none_of(haystack.begin(), haystack.end(),
+                                             [](char c) { return c == 'U' || (c >= 'a' && c <= 'z'); })) {
+        QList<Match> forward, backward;
+        for (qsizetype at = haystack.indexOf(motif); at >= 0 && at < starts; at = haystack.indexOf(motif, at + 1))
+            forward << Match{int(at), m, 1};
+        if (!palindrome)
+            for (qsizetype at = haystack.indexOf(reverse); at >= 0 && at < starts;
+                 at = haystack.indexOf(reverse, at + 1))
+                backward << Match{int(at), m, -1};
+        // In the same order as the search below: by position, forward first.
+        std::merge(forward.begin(), forward.end(), backward.begin(), backward.end(), std::back_inserter(matches),
+                   [](const Match &x, const Match &y) { return x.start < y.start; });
+        return matches;
+    }
+    // Each base as its set of bases once, so the search compares bits.
+    QByteArray codes(haystack.size(), Qt::Uninitialized);
+    for (qsizetype i = 0; i < haystack.size(); ++i)
+        codes[i] = char(baseBits(haystack[i]));
+    const uchar *bases = reinterpret_cast<const uchar *>(codes.constData());
+    auto matchesAt = [&](const QByteArray &bits, int at) {
+        const uchar *want = reinterpret_cast<const uchar *>(bits.constData());
         for (int i = 0; i < m; ++i) {
-            const int base = baseBits(haystack[at + i]);
+            const uchar base = bases[at + i];
             // A base matches when everything it might be is allowed.
-            if (!base || (base & ~bits[i]))
+            if (!base || (base & ~want[i]))
                 return false;
         }
         return true;
@@ -393,7 +482,6 @@ ParseResult parseGenBank(const QString &text) {
     bool inQuote = false;
     int declaredLength = -1;
     int originLine = 0;
-    static const QRegularExpression invalidBase("[^ACGTURYSWKMBDHVN]", QRegularExpression::CaseInsensitiveOption);
 
     for (int i = 0; i < lines.size(); ++i) {
         const QString &line = lines[i];
@@ -516,15 +604,8 @@ ParseResult parseGenBank(const QString &text) {
             continue;
         }
         if (section == Section::Origin) {
-            QString bases = line;
-            bases.remove(QRegularExpression("[\\s\\d]"));
-            const auto bad = invalidBase.match(bases);
-            if (bad.hasMatch()) {
-                result.problems << Problem{number, true,
-                                           QStringLiteral("\"%1\" is not a base").arg(bad.captured(0))};
-                bases.remove(invalidBase);
-            }
-            sequence += bases.toUpper().toLatin1();
+            if (const QChar bad = appendBases(line, &sequence); !bad.isNull())
+                result.problems << Problem{number, true, QStringLiteral("\"%1\" is not a base").arg(bad)};
         }
     }
 
@@ -569,7 +650,6 @@ ParseResult parseFasta(const QString &text) {
     plasmid.circular = true;
     const QStringList lines = QString(text).replace("\r\n", "\n").split('\n');
     bool seenHeader = false;
-    static const QRegularExpression invalidBase("[^ACGTURYSWKMBDHVN]", QRegularExpression::CaseInsensitiveOption);
     for (int i = 0; i < lines.size(); ++i) {
         const QString line = lines[i].trimmed();
         if (line.isEmpty() || line.startsWith(';'))
@@ -587,14 +667,8 @@ ParseResult parseFasta(const QString &text) {
                 plasmid.circular = false;
             continue;
         }
-        QString bases = line;
-        bases.remove(QRegularExpression("[\\s\\d*-]"));
-        const auto bad = invalidBase.match(bases);
-        if (bad.hasMatch()) {
-            result.problems << Problem{i + 1, true, QStringLiteral("\"%1\" is not a base").arg(bad.captured(0))};
-            bases.remove(invalidBase);
-        }
-        plasmid.sequence += bases.toUpper().toLatin1();
+        if (const QChar bad = appendBases(line, &plasmid.sequence, "*-"); !bad.isNull())
+            result.problems << Problem{i + 1, true, QStringLiteral("\"%1\" is not a base").arg(bad)};
     }
     if (plasmid.name.isEmpty())
         plasmid.name = "Untitled";

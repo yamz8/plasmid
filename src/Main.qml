@@ -274,6 +274,17 @@ ApplicationWindow {
                             document: backend
                             accent: theme.accent
                             onActivated: feature => { backend.select(feature); win.editSelected() }
+
+                            // Names the feature under the pointer, which a crowded map may
+                            // draw without a label.
+                            HoverHandler { id: mapHover }
+                            ToolTip {
+                                visible: mapView.hovered >= 0 && mapHover.hovered
+                                delay: 350
+                                text: backend.featureSummary(mapView.hovered)
+                                x: mapHover.point.position.x + 14
+                                y: mapHover.point.position.y + 18
+                            }
                         }
                     }
 

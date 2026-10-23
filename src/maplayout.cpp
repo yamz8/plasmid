@@ -3,6 +3,7 @@
 #include <QBuffer>
 #include <QFileInfo>
 #include <QFontMetricsF>
+#include <QHash>
 #include <QImage>
 #include <QLocale>
 #include <QPainter>
@@ -25,6 +26,10 @@ constexpr double ElbowRadius = Backbone + 36;
 constexpr double LabelGap = 2;
 constexpr double LinearWidth = 1000;
 constexpr double RowHeight = 18;
+// Rows of labels a linear map stacks above and below itself, before it
+// leaves the less important ones off.
+constexpr int MaxSiteRows = 10;
+constexpr int MaxFeatureRows = 14;
 
 QFont font(int pixels, bool bold = false) {
     // Helvetica is named in the SVG, and every system has it or a
@@ -83,18 +88,14 @@ bool overlaps(const Segment &a, const Segment &b, int length, bool circular) {
     return false;
 }
 
-bool drawn(const Feature &feature, int length) {
-    // The source feature spans the whole record and says nothing on a map.
-    return !feature.ranges.isEmpty() && !(feature.type == "source" && feature.length() >= length);
-}
-
 // Lane per feature: the longest take the backbone, the rest step aside
 // when they would overlap.
 QList<int> assignLanes(const Plasmid &plasmid, bool circular, int *laneCount) {
     const int length = plasmid.length();
     QList<int> order, lanes(plasmid.features.size(), -1);
+    const QList<bool> shown = shownFeatures(plasmid);
     for (int i = 0; i < plasmid.features.size(); ++i)
-        if (drawn(plasmid.features[i], length))
+        if (shown[i])
             order << i;
     std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
         return plasmid.features[a].length() > plasmid.features[b].length();
@@ -215,6 +216,8 @@ struct PendingLabel {
     double anchorRadius; // circular anchor
     QPointF anchor;      // linear anchor
     double width;
+    int rank = 0;      // as labelRank, 1 for a site
+    double weight = 0; // the feature's length, so longer ones win room
 };
 
 // Spreads labels along one axis so none overlap, keeping each as near its
@@ -257,6 +260,41 @@ QList<double> spread(const QList<double> &centers, const QList<double> &sizes, d
     return result;
 }
 
+// Labels in the order they get room: named features, then sites, then
+// features known only by their type, the longer before the shorter.
+QList<int> labelOrder(const QList<int> &ranks, const QList<double> &sizes) {
+    QList<int> order(ranks.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+        return ranks[a] != ranks[b] ? ranks[a] < ranks[b] : sizes[a] > sizes[b];
+    });
+    return order;
+}
+
+int labelRank(const Feature &feature) {
+    return feature.label() == feature.type ? 2 : 0;
+}
+
+// The text each feature is labeled with on the map, or nothing. A label
+// that is only the feature's type names it when it is the one such
+// feature, but a dozen "misc_binding" labels say nothing; and a label
+// longer than a short phrase is cut, since the panel shows it whole.
+QStringList mapLabels(const Plasmid &plasmid, const QFont &font) {
+    const QList<bool> shown = shownFeatures(plasmid);
+    QHash<QString, int> typeOnly;
+    for (int i = 0; i < plasmid.features.size(); ++i)
+        if (shown[i] && labelRank(plasmid.features[i]) == 2)
+            ++typeOnly[plasmid.features[i].type];
+    const QFontMetricsF metrics(font);
+    QStringList labels;
+    for (int i = 0; i < plasmid.features.size(); ++i) {
+        const Feature &feature = plasmid.features[i];
+        const bool repeated = labelRank(feature) == 2 && typeOnly.value(feature.type) > 1;
+        labels << (repeated ? QString() : metrics.elidedText(feature.label(), Qt::ElideRight, 300));
+    }
+    return labels;
+}
+
 // One label per cut position, so enzymes that cut at the same base share it.
 QList<std::pair<QString, int>> siteLabels(const QList<MapSite> &sites) {
     QList<std::pair<QString, int>> labels;
@@ -289,6 +327,7 @@ void layoutCircular(MapLayout &layout, const Plasmid &plasmid, const MapOptions 
 
     QList<PendingLabel> pending;
     const QFont featureFont = font(15, true), siteFont = font(13);
+    const QStringList texts = mapLabels(plasmid, featureFont);
     for (int i = 0; i < plasmid.features.size(); ++i) {
         const Feature &feature = plasmid.features[i];
         if (lanes[i] < 0)
@@ -310,16 +349,19 @@ void layoutCircular(MapLayout &layout, const Plasmid &plasmid, const MapOptions 
         }
         layout.features << shape;
         const double middle = (segments.first().start + segments.last().end) / 2;
-        const QString text = feature.label();
+        const QString text = texts[i];
+        if (text.isEmpty())
+            continue;
         pending << PendingLabel{text, featureFont, feature.color().darker(150), i, angleOf(middle),
                                 radius + (isPrimer(feature) ? PrimerBand : Band) / 2, {},
-                                QFontMetricsF(featureFont).horizontalAdvance(text)};
+                                QFontMetricsF(featureFont).horizontalAdvance(text), labelRank(feature),
+                                double(feature.length())};
     }
     for (const auto &[text, position] : siteLabels(options.sites)) {
         const double angle = angleOf(position);
         layout.siteLines << QLineF(polar(Backbone - 4, angle), polar(Backbone + 18, angle));
         pending << PendingLabel{text, siteFont, QColor("#4b5058"), -1, angle, Backbone + 18, {},
-                                QFontMetricsF(siteFont).horizontalAdvance(text)};
+                                QFontMetricsF(siteFont).horizontalAdvance(text), 1, 0};
     }
 
     // Labels go out to the side their anchor faces and spread vertically.
@@ -331,6 +373,22 @@ void layoutCircular(MapLayout &layout, const Plasmid &plasmid, const MapOptions 
             if ((a <= M_PI) == (side > 0))
                 group << label;
         }
+        // A side holds as many labels as stack in a little more than the
+        // circle's height; the rest are left off rather than run off the page.
+        const int room = int((2 * LabelRadius + 200) / spacing);
+        if (group.size() > room) {
+            QList<int> ranks;
+            QList<double> weights;
+            for (const auto &label : group) {
+                ranks << label.rank;
+                weights << label.weight;
+            }
+            const QList<int> order = labelOrder(ranks, weights);
+            QList<PendingLabel> kept;
+            for (int i = 0; i < room; ++i)
+                kept << group[order[i]];
+            group = kept;
+        }
         std::stable_sort(group.begin(), group.end(), [](const PendingLabel &a, const PendingLabel &b) {
             return polar(LabelRadius, a.angle).y() < polar(LabelRadius, b.angle).y();
         });
@@ -339,7 +397,15 @@ void layoutCircular(MapLayout &layout, const Plasmid &plasmid, const MapOptions 
             desired << polar(LabelRadius, label.angle).y();
             sizes << spacing;
         }
-        const QList<double> centers = spread(desired, sizes, 0);
+        QList<double> centers = spread(desired, sizes, 0);
+        // Keep the column on the page: crowds near the top or bottom of the
+        // circle are pushed back inside, which keeps them apart since every
+        // label is the same height.
+        const double limit = (room * spacing) / 2;
+        for (int i = 0; i < centers.size(); ++i)
+            centers[i] = qMin(centers[i], limit - (centers.size() - 1 - i) * spacing - spacing / 2);
+        for (int i = 0; i < centers.size(); ++i)
+            centers[i] = qMax(centers[i], -limit + i * spacing + spacing / 2);
         for (int i = 0; i < group.size(); ++i) {
             const auto &label = group[i];
             const double y = centers[i];
@@ -390,33 +456,35 @@ void layoutCircular(MapLayout &layout, const Plasmid &plasmid, const MapOptions 
 }
 
 // Rows for labels that start at their anchor and hang off a straight
-// leader: placed right to left, each takes the lowest row where it neither
-// overlaps a label nor sits on a leader already drawn, so leaders never
-// cross text.
-QList<int> staircase(const QList<double> &anchors, const QList<double> &widths) {
-    QList<int> order(anchors.size()), rows(anchors.size(), 0);
-    std::iota(order.begin(), order.end(), 0);
-    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return anchors[a] > anchors[b]; });
-    QList<int> placed;
+// leader: each takes the lowest row where it neither overlaps a label nor
+// sits on a leader, and no leader runs through it, so leaders never cross
+// text. Labels are placed in the order given, most important first, and
+// one that finds no row under maxRows gets -1 and is left out.
+QList<int> staircase(const QList<double> &anchors, const QList<double> &widths, const QList<int> &order,
+                     int maxRows) {
+    QList<int> rows(anchors.size(), -1);
+    // Placed labels by row, so a label checks only the rows it passes.
+    QList<QList<int>> byRow(maxRows);
     for (int index : order) {
-        const double left = anchors[index] - 2, right = anchors[index] + widths[index] + 8;
-        for (int row = 0;; ++row) {
+        const double x = anchors[index], left = x - 2, right = x + widths[index] + 8;
+        for (int row = 0; row < maxRows && rows[index] < 0; ++row) {
             bool free = true;
-            for (int other : placed) {
-                const double x = anchors[other];
-                const bool sameRow = rows[other] == row && x - 2 < right && left < x + widths[other] + 8;
-                const bool onLeader = rows[other] > row && x >= left && x <= right;
-                if (sameRow || onLeader) {
-                    free = false;
-                    break;
+            for (int r = 0; r < maxRows && free; ++r)
+                for (int other : byRow[r]) {
+                    const double ox = anchors[other], oright = ox + widths[other] + 8;
+                    // Text beside text, another leader through this text,
+                    // or this leader through another label.
+                    if ((r == row && ox - 2 < right && left < oright) || (r > row && ox >= left && ox <= right) ||
+                        (r < row && x >= ox - 2 && x <= oright)) {
+                        free = false;
+                        break;
+                    }
                 }
-            }
             if (free) {
                 rows[index] = row;
-                break;
+                byRow[row] << index;
             }
         }
-        placed << index;
     }
     return rows;
 }
@@ -443,15 +511,21 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
         siteAnchors << xOf(position);
         siteWidths << siteMetrics.horizontalAdvance(text);
     }
-    const QList<int> siteRows = staircase(siteAnchors, siteWidths);
+    // Right to left, so the leftmost site of a crowd keeps its label low.
+    QList<int> siteOrder(sites.size());
+    std::iota(siteOrder.begin(), siteOrder.end(), 0);
+    std::reverse(siteOrder.begin(), siteOrder.end());
+    const QList<int> siteRows = staircase(siteAnchors, siteWidths, siteOrder, MaxSiteRows);
     int siteRowCount = 0;
     for (int row : siteRows)
         siteRowCount = qMax(siteRowCount, row + 1);
     layout.axisY = 70 + siteRowCount * RowHeight + 22;
     for (int i = 0; i < sites.size(); ++i) {
         const double x = siteAnchors[i];
-        const QRectF rect(x + 3, layout.axisY - 32 - siteRows[i] * RowHeight - RowHeight / 2, siteWidths[i], RowHeight);
         layout.siteLines << QLineF(x, layout.axisY + 4, x, layout.axisY - 14);
+        if (siteRows[i] < 0)
+            continue;
+        const QRectF rect(x + 3, layout.axisY - 32 - siteRows[i] * RowHeight - RowHeight / 2, siteWidths[i], RowHeight);
         LabelShape label{sites[i].first, rect, siteFont, QColor("#4b5058"), {}, -1};
         label.leader << QPointF(x, layout.axisY - 14) << QPointF(x, rect.center().y() + 5);
         layout.labels << label;
@@ -468,6 +542,8 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
     QList<double> outsideAnchors, outsideWidths;
     QList<LabelShape> outside;
     QList<double> outsideTops;
+    QList<int> outsideRanks;
+    const QStringList texts = mapLabels(plasmid, featureFont);
     for (int i = 0; i < plasmid.features.size(); ++i) {
         const Feature &feature = plasmid.features[i];
         if (lanes[i] < 0)
@@ -501,7 +577,9 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
             }
         }
         layout.features << shape;
-        const QString text = feature.label();
+        const QString text = texts[i];
+        if (text.isEmpty())
+            continue;
         const double width = featureMetrics.horizontalAdvance(text);
         const QColor color = feature.color();
         if (!isPrimer(feature) && width + 14 < widest.width()) {
@@ -513,11 +591,22 @@ void layoutLinear(MapLayout &layout, const Plasmid &plasmid, const MapOptions &o
             outsideAnchors << widest.center().x();
             outsideWidths << width;
             outsideTops << widest.bottom();
+            outsideRanks << labelRank(feature);
             outside << LabelShape{text, {}, featureFont, color.darker(150), {}, i};
         }
     }
-    const QList<int> rows = staircase(outsideAnchors, outsideWidths);
+    // Named features first, then the rest in the room left; each set right
+    // to left, so a crowd steps down and away from its leaders.
+    QList<int> order(outside.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&](int x, int y) {
+        return outsideRanks[x] != outsideRanks[y] ? outsideRanks[x] < outsideRanks[y]
+                                                  : outsideAnchors[x] > outsideAnchors[y];
+    });
+    const QList<int> rows = staircase(outsideAnchors, outsideWidths, order, MaxFeatureRows);
     for (int i = 0; i < outside.size(); ++i) {
+        if (rows[i] < 0)
+            continue;
         const double x = outsideAnchors[i];
         outside[i].rect = QRectF(x + 3, layout.lanesBottom + 12 + rows[i] * RowHeight, outsideWidths[i], RowHeight);
         outside[i].leader << QPointF(x, outsideTops[i]) << QPointF(x, outside[i].rect.center().y() - 5);

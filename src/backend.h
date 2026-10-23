@@ -6,6 +6,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "enzymes.h"
 #include "maplayout.h"
 #include "plasmid.h"
 
@@ -111,6 +112,8 @@ public:
     Q_INVOKABLE int addFeature(const QVariantMap &values);
     Q_INVOKABLE bool updateFeature(int index, const QVariantMap &values);
     Q_INVOKABLE void removeFeature(int index);
+    // A feature's label, type and length in a line, for the map's tooltip.
+    Q_INVOKABLE QString featureSummary(int index) const;
     Q_INVOKABLE QString defaultColor(const QString &type) const { return Feature::defaultColor(type).name(); }
     Q_INVOKABLE void clearError();
 
@@ -146,6 +149,7 @@ private:
     void remember(const QString &path);
     void commit();
     void restore(const Snapshot &snapshot);
+    void findSites();
     void recomputeSites();
     void setError(const QString &message);
     void setStatus(const QString &message);
@@ -165,6 +169,8 @@ private:
     bool m_singleCuttersOnly = true;
     QList<MapSite> m_sites;
     QHash<QString, int> m_cutCounts;
+    // Every enzyme's cuts, found once per sequence; the map shows a filtered few.
+    QHash<QString, QList<Cut>> m_cuts;
     int m_cursor = 0;
     // The map marks the cursor only once it has been moved or set.
     bool m_cursorPlaced = false;

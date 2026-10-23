@@ -1,6 +1,7 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QRandomGenerator>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -237,6 +238,105 @@ private slots:
         QCOMPARE(findMotif(sequence, "TGGCCA", true).size(), 1);
         QCOMPARE(findMotif(sequence, "TGGCCA", false).size(), 0);
         QVERIFY(!isValidMotif("ACGX"));
+    }
+
+    void motifFastPathMatchesTheFullSearch()
+    {
+        // Lowercase and U take the base-by-base search, so both paths
+        // must agree on the same sequence.
+        QRandomGenerator random(7);
+        QByteArray sequence;
+        for (int i = 0; i < 20000; ++i)
+            sequence += "ACGT"[random.bounded(4)];
+        for (bool circular : {true, false})
+            for (const auto &enzyme : commonEnzymes()) {
+                const QList<Match> fast = findMotif(sequence, enzyme.site, circular);
+                const QList<Match> full = findMotif(sequence.toLower(), enzyme.site, circular);
+                QCOMPARE(fast.size(), full.size());
+                for (int i = 0; i < fast.size(); ++i) {
+                    QCOMPARE(fast[i].start, full[i].start);
+                    QCOMPARE(fast[i].strand, full[i].strand);
+                }
+            }
+        QCOMPARE(findMotif("GAAUUC", "GAATTC", false).size(), 1);
+    }
+
+    void mapSkipsRepeatedAnnotation()
+    {
+        const char *record = R"(LOCUS       pDup                      60 bp    DNA     circular SYN 01-JAN-2026
+FEATURES             Location/Qualifiers
+     source          1..60
+     gene            1..30
+                     /gene="bla"
+     CDS             1..30
+                     /gene="bla"
+                     /product="beta-lactamase"
+     gene            35..50
+                     /gene="orphan"
+     mat_peptide     1..12
+                     /gene="bla"
+                     /product="signal"
+     misc_binding    52..54
+     misc_binding    56..58
+     rep_origin      40..45
+ORIGIN
+        1 atgcatgcat ggatccgggg aaaacccctt gaattcaaaa atgcatgcat ggatccgggg
+//
+)";
+        const Plasmid p = parseGenBank(record).plasmid;
+        // The source and the gene its CDS draws again are left off the map.
+        QCOMPARE(shownFeatures(p), (QList<bool>{false, false, true, true, true, true, true, true}));
+        QCOMPARE(p.features[4].label(), QString("signal"));
+        QStringList texts;
+        for (const auto &label : layoutMap(p, MapOptions()).labels)
+            texts << label.text;
+        // Two features known only as misc_binding go unlabeled; the one
+        // rep_origin keeps its type as its name.
+        QVERIFY(!texts.contains("misc_binding"));
+        QVERIFY(texts.contains("rep_origin"));
+        QVERIFY(texts.contains("bla"));
+        QCOMPARE(texts.count("bla"), 1);
+    }
+
+    void crowdedMapsStayOnThePage_data()
+    {
+        QTest::addColumn<bool>("linear");
+        QTest::newRow("circular") << false;
+        QTest::newRow("linear") << true;
+    }
+
+    void crowdedMapsStayOnThePage()
+    {
+        // A phage-sized record with hundreds of genes, like an NCBI genome.
+        QFETCH(bool, linear);
+        QRandomGenerator random(3);
+        Plasmid p;
+        p.name = "crowd";
+        for (int i = 0; i < 50000; ++i)
+            p.sequence += "ACGT"[random.bounded(4)];
+        for (int i = 0; i < 600; ++i) {
+            Feature feature;
+            feature.type = "CDS";
+            const int start = random.bounded(49000);
+            feature.ranges << Range{start, start + 60 + random.bounded(900)};
+            feature.strand = random.bounded(2) ? 1 : -1;
+            feature.setLabel(QStringLiteral("gene%1").arg(i));
+            p.features << feature;
+        }
+        MapOptions options;
+        options.linear = linear;
+        for (int i = 0; i < 200; ++i)
+            options.sites << MapSite{QStringLiteral("Site%1").arg(i), random.bounded(50000)};
+        const MapLayout layout = layoutMap(p, options);
+        // Every feature is drawn, labeled or not.
+        QCOMPARE(layout.features.size(), 600);
+        // The labels that fit don't overlap, and the page stays a page.
+        for (int i = 0; i < layout.labels.size(); ++i)
+            for (int j = i + 1; j < layout.labels.size(); ++j)
+                QVERIFY(!layout.labels[i].rect.intersects(layout.labels[j].rect));
+        QVERIFY2(layout.size.height() < 2.2 * layout.size.width(),
+                 qPrintable(QStringLiteral("%1 x %2").arg(layout.size.width()).arg(layout.size.height())));
+        QVERIFY(layout.labels.size() > 40);
     }
 
     void svgRenderOutput()

@@ -121,6 +121,15 @@ QVariantMap Backend::featureMap(int index) const {
             {"qualifiers", qualifiers}};
 }
 
+QString Backend::featureSummary(int index) const {
+    if (index < 0 || index >= m_plasmid.features.size())
+        return {};
+    const Feature &feature = m_plasmid.features[index];
+    const QString size = tr("%1 bp").arg(QLocale().toString(feature.length()));
+    return feature.label() == feature.type ? QStringLiteral("%1 · %2").arg(feature.type, size)
+                                           : QStringLiteral("%1 · %2 · %3").arg(feature.label(), feature.type, size);
+}
+
 QVariantList Backend::features() const {
     QVariantList list;
     for (int i = 0; i < m_plasmid.features.size(); ++i)
@@ -232,6 +241,7 @@ void Backend::load(const Plasmid &plasmid, const QString &path) {
     m_motif.clear();
     m_hits.clear();
     m_currentHit = -1;
+    findSites();
     recomputeSites();
     emit documentChanged();
     emit historyChanged();
@@ -355,8 +365,9 @@ void Backend::select(int index) {
 void Backend::selectStep(int delta) {
     // Steps through features in the order they sit on the sequence.
     QList<int> order;
+    const QList<bool> shown = shownFeatures(m_plasmid);
     for (int i = 0; i < m_plasmid.features.size(); ++i)
-        if (!(m_plasmid.features[i].type == "source" && m_plasmid.features[i].length() >= length()))
+        if (shown[i])
             order << i;
     if (order.isEmpty())
         return;
@@ -443,12 +454,20 @@ void Backend::clearSearch() {
     emit mapChanged();
 }
 
-void Backend::recomputeSites() {
-    m_sites.clear();
+void Backend::findSites() {
+    m_cuts.clear();
     m_cutCounts.clear();
     for (const auto &enzyme : commonEnzymes()) {
         const QList<Cut> cuts = hasSequence() ? findCuts(m_plasmid.sequence, m_plasmid.circular, enzyme) : QList<Cut>();
+        m_cuts.insert(enzyme.name, cuts);
         m_cutCounts.insert(enzyme.name, cuts.size());
+    }
+}
+
+void Backend::recomputeSites() {
+    m_sites.clear();
+    for (const auto &enzyme : commonEnzymes()) {
+        const QList<Cut> cuts = m_cuts.value(enzyme.name);
         if (m_disabledEnzymes.contains(enzyme.name) || (m_singleCuttersOnly && cuts.size() != 1))
             continue;
         for (const auto &cut : cuts)

@@ -159,9 +159,10 @@ void StripItem::paint(QPainter *painter) {
     QList<QList<std::pair<int, int>>> lanes;
     int hidden = 0;
     painter->setFont(small);
+    const QList<bool> shown = shownFeatures(plasmid);
     for (int f = 0; f < plasmid.features.size(); ++f) {
         const Feature &feature = plasmid.features[f];
-        if (feature.type == "source" && feature.length() >= length)
+        if (!shown[f])
             continue;
         int lo = count, hi = -1;
         for (int i = 0; i < count; ++i) {
