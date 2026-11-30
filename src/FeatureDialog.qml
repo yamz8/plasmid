@@ -14,11 +14,17 @@ Dialog {
     property int index: -1
     property int strand: 1
     property string color: ""
+    property int originalStart: 0
+    property int originalEnd: 0
+    property bool multipart: false
     readonly property var swatches: ["#4a7fc1", "#6a9fd8", "#3f9b5a", "#c4473d", "#d9a326", "#8a5cc2",
                                      "#2f9c9c", "#e07b39", "#d6609a", "#8c8f96"]
 
     function openFor(featureIndex, values) {
         index = featureIndex
+        originalStart = values.start
+        originalEnd = values.end
+        multipart = String(values.location || "").indexOf("join(") >= 0 || String(values.location || "").indexOf("order(") >= 0
         labelField.text = values.label || ""
         const types = backend.featureTypes
         const type = values.type || "misc_feature"
@@ -50,6 +56,8 @@ Dialog {
     ColumnLayout {
         width: parent.width
         spacing: 12
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
 
         TextField {
             id: labelField
@@ -62,7 +70,8 @@ Dialog {
             Layout.fillWidth: true
             onActivated: {
                 // A color that was only the old type's default follows the type.
-                if (dialog.swatches.indexOf(dialog.color) < 0 || dialog.color === backend.defaultColor(dialog.previousType))
+                // A color from the file, even one that is not in the swatches, stays.
+                if (dialog.color === backend.defaultColor(dialog.previousType))
                     dialog.color = backend.defaultColor(currentText)
                 dialog.previousType = currentText
             }
@@ -90,8 +99,17 @@ Dialog {
         Label {
             visible: backend.circular && parseInt(startField.text) > parseInt(endField.text)
             text: qsTr("Runs across the origin")
-            color: "#8b919a"
+            color: theme.colors.muted
             font.pixelSize: 12
+        }
+        Label {
+            visible: dialog.multipart && (parseInt(startField.text) !== dialog.originalStart
+                                          || parseInt(endField.text) !== dialog.originalEnd)
+            text: qsTr("Changing the ends replaces this feature's parts with one range")
+            wrapMode: Text.Wrap
+            color: theme.colors.muted
+            font.pixelSize: 12
+            Layout.fillWidth: true
         }
         RowLayout {
             spacing: 4
@@ -130,6 +148,8 @@ Dialog {
     onOpened: previousType = typeBox.currentText
 
     footer: DialogButtonBox {
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
         ThemedButton {
             text: qsTr("Cancel")
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole

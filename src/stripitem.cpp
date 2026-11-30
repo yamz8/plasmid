@@ -48,6 +48,24 @@ void StripItem::setAccentForeground(const QColor &color) {
     emit accentChanged();
 }
 
+void StripItem::setForeground(const QColor &color) {
+    m_foreground = color;
+    update();
+    emit accentChanged();
+}
+
+void StripItem::setMuted(const QColor &color) {
+    m_muted = color;
+    update();
+    emit accentChanged();
+}
+
+void StripItem::setPanel(const QColor &color) {
+    m_panel = color;
+    update();
+    emit accentChanged();
+}
+
 int StripItem::preferredHeight() const {
     return int(FeaturesY + MaxLanes * LaneHeight + 6);
 }
@@ -107,7 +125,7 @@ void StripItem::paint(QPainter *painter) {
 
     // Ruler: every tenth base, by its 1-based position.
     painter->setFont(small);
-    painter->setPen(QColor("#8b919a"));
+    painter->setPen(m_muted);
     for (int i = 0; i < count; ++i) {
         const int position = baseAt(i) + 1;
         if (position % 10 == 0 || position == 1) {
@@ -135,13 +153,13 @@ void StripItem::paint(QPainter *painter) {
     for (int i = 0; i < count; ++i) {
         const int index = baseAt(i);
         const double x = left + i * cw;
-        painter->setPen(inCurrentHit[i] ? m_accentForeground : QColor("#e8e9eb"));
+        painter->setPen(inCurrentHit[i] ? m_accentForeground : m_foreground);
         painter->drawText(QRectF(x, TopY, cw, 20), Qt::AlignCenter, QString(QChar(sequence[index])));
-        painter->setPen(inCurrentHit[i] ? m_accentForeground : QColor("#8b919a"));
+        painter->setPen(inCurrentHit[i] ? m_accentForeground : m_muted);
         painter->drawText(QRectF(x, BottomY, cw, 20), Qt::AlignCenter,
                           QString(QChar(complement[length - 1 - index])));
     }
-    painter->setPen(QColor("#4a4f57"));
+    painter->setPen(m_muted);
     painter->drawText(QRectF(0, TopY, left - 4, 20), Qt::AlignRight | Qt::AlignVCenter, "5'");
     painter->drawText(QRectF(0, BottomY, left - 4, 20), Qt::AlignRight | Qt::AlignVCenter, "3'");
     painter->drawText(QRectF(left + count * cw + 4, TopY, 30, 20), Qt::AlignLeft | Qt::AlignVCenter, "3'");
@@ -214,9 +232,9 @@ void StripItem::paint(QPainter *painter) {
         const QRectF rect(width() - Margin - smallMetrics.horizontalAdvance(more) - 8,
                           FeaturesY + (MaxLanes - 1) * LaneHeight + 3, smallMetrics.horizontalAdvance(more) + 8, 13);
         painter->setPen(Qt::NoPen);
-        painter->setBrush(QColor("#121215"));
+        painter->setBrush(m_panel);
         painter->drawRect(rect);
-        painter->setPen(QColor("#8b919a"));
+        painter->setPen(m_muted);
         painter->drawText(rect, Qt::AlignRight | Qt::AlignVCenter, more);
     }
 }

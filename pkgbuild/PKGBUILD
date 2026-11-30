@@ -7,6 +7,7 @@ url='https://github.com/yamz8/plasmid'
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'xdg-desktop-portal')
 makedepends=('gcc' 'make')
+install=plasmid.install
 source=()
 sha256sums=()
 
@@ -21,4 +22,5 @@ package() {
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 "$startdir/plasmid.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/plasmid.svg"
   install -Dm644 "$startdir/plasmid.desktop" "$pkgdir/usr/share/applications/plasmid.desktop"
+  install -Dm644 "$startdir/plasmid-mime.xml" "$pkgdir/usr/share/mime/packages/plasmid.xml"
 }

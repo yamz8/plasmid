@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QSet>
+#include <QStringList>
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
@@ -19,7 +20,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool hasSequence READ hasSequence NOTIFY documentChanged)
     Q_PROPERTY(QString name READ name NOTIFY documentChanged)
     Q_PROPERTY(int length READ length NOTIFY documentChanged)
-    Q_PROPERTY(bool circular READ circular NOTIFY documentChanged)
+    Q_PROPERTY(bool circular READ circular WRITE setCircular NOTIFY documentChanged)
     Q_PROPERTY(QString fileName READ fileName NOTIFY documentChanged)
     Q_PROPERTY(bool dirty READ dirty NOTIFY historyChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY historyChanged)
@@ -94,6 +95,8 @@ public:
     Q_INVOKABLE void select(int index);
     Q_INVOKABLE void selectStep(int delta);
     Q_INVOKABLE void setLinear(bool linear);
+    // The molecule's topology, not the view. Saving writes it into LOCUS.
+    Q_INVOKABLE void setCircular(bool circular);
     Q_INVOKABLE void setRotation(double degrees);
     Q_INVOKABLE void rotate(double degrees) { setRotation(m_rotation + degrees); }
     Q_INVOKABLE void setCursor(int position);
@@ -116,6 +119,8 @@ public:
     Q_INVOKABLE QString featureSummary(int index) const;
     Q_INVOKABLE QString defaultColor(const QString &type) const { return Feature::defaultColor(type).name(); }
     Q_INVOKABLE void clearError();
+    // Notices and the map's "bp" are translated again when the language changes.
+    void retranslate();
 
 signals:
     void documentChanged();
@@ -137,8 +142,16 @@ signals:
 private:
     struct Snapshot {
         QList<Feature> features;
+        bool circular = true;
         int selected;
         int state;
+    };
+
+    struct Phrase {
+        const char *source = nullptr;
+        QStringList args;
+        int n = -1;
+        QString literal;
     };
 
     void load(const Plasmid &plasmid, const QString &path);
@@ -153,6 +166,14 @@ private:
     void recomputeSites();
     void setError(const QString &message);
     void setStatus(const QString &message);
+    void setErrorPhrase(const Phrase &phrase);
+    void setStatusPhrase(const Phrase &phrase);
+    Phrase notice(const char *source, const QStringList &args = {}, int n = -1) const;
+    QString phraseText(const Phrase &phrase) const;
+    QString problemText(const Problem &problem) const;
+    QString translatedFragment(const QString &english) const;
+    void showWarnings(const QList<Problem> &warnings);
+    void refreshOpenError();
     bool applyValues(Feature *feature, const QVariantMap &values, QString *error) const;
     QVariantMap featureMap(int index) const;
 
@@ -162,6 +183,12 @@ private:
     QList<Snapshot> m_undo, m_redo;
     int m_state = 0, m_savedState = 0, m_nextState = 1;
     QString m_error, m_status;
+    Phrase m_errorPhrase, m_statusPhrase;
+    QList<Problem> m_warnings;
+    bool m_showingWarnings = false;
+    QList<Problem> m_openProblems;
+    QString m_openName;
+    bool m_openFailed = false;
     int m_selected = -1;
     bool m_linear = false;
     double m_rotation = 0;

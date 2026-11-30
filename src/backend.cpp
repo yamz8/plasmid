@@ -76,6 +76,7 @@ void Backend::remember(const QString &path) {
     paths.prepend(path);
     QDir().mkpath(QFileInfo(m_recentPath).absolutePath());
     QSaveFile file(m_recentPath);
+    file.setDirectWriteFallback(false);
     if (file.open(QIODevice::WriteOnly)) {
         file.write(paths.mid(0, RecentCount).join('\n').toUtf8() + '\n');
         file.commit();
@@ -174,7 +175,117 @@ MapOptions Backend::mapOptions() const {
     return options;
 }
 
+Backend::Phrase Backend::notice(const char *source, const QStringList &args, int n) const {
+    Phrase result;
+    result.source = source;
+    result.args = args;
+    result.n = n;
+    return result;
+}
+
+QString Backend::phraseText(const Phrase &phrase) const {
+    if (!phrase.source)
+        return phrase.literal;
+    QString text = phrase.n < 0 ? tr(phrase.source) : tr(phrase.source, nullptr, phrase.n);
+    for (const QString &arg : phrase.args)
+        text = text.arg(arg);
+    return text;
+}
+
+QString Backend::problemText(const Problem &problem) const {
+    if (!problem.source)
+        return problem.message;
+    QString text = tr(problem.source);
+    for (const QString &arg : problem.args)
+        text = text.arg(translatedFragment(arg));
+    return text;
+}
+
+QString Backend::translatedFragment(const QString &english) const {
+    // Location errors are arguments of "Left out a %1: %2". Translate the
+    // ones with a stable shape; anything else stays as the parser wrote it.
+    static const QRegularExpression outside("^Position (\\d+) is outside the (\\d+) bp sequence$");
+    static const QRegularExpression backwards("^Range (\\d+)\\.\\.(\\d+) runs backwards on a linear sequence$");
+    static const QRegularExpression otherRecord("^Locations in other records are not supported: (.*)$");
+    static const QRegularExpression cannotRead("^Cannot read the location \"(.*)\"$");
+    if (const auto match = outside.match(english); match.hasMatch())
+        return tr("Position %1 is outside the %2 bp sequence").arg(match.captured(1), match.captured(2));
+    if (const auto match = backwards.match(english); match.hasMatch())
+        return tr("Range %1..%2 runs backwards on a linear sequence").arg(match.captured(1), match.captured(2));
+    if (const auto match = otherRecord.match(english); match.hasMatch())
+        return tr("Locations in other records are not supported: %1").arg(match.captured(1));
+    if (const auto match = cannotRead.match(english); match.hasMatch())
+        return tr("Cannot read the location \"%1\"").arg(match.captured(1));
+    if (english == QLatin1String("Mixed strands in one location are not supported"))
+        return tr("Mixed strands in one location are not supported");
+    if (english == QLatin1String("it has no location"))
+        return tr("it has no location");
+    return english;
+}
+
+void Backend::setErrorPhrase(const Phrase &phrase) {
+    m_errorPhrase = phrase;
+    const QString message = phraseText(phrase);
+    if (m_error == message)
+        return;
+    m_error = message;
+    emit errorChanged();
+}
+
+void Backend::setStatusPhrase(const Phrase &phrase) {
+    m_showingWarnings = false;
+    m_statusPhrase = phrase;
+    setStatus(phraseText(phrase));
+}
+
+void Backend::showWarnings(const QList<Problem> &warnings) {
+    m_warnings = warnings;
+    m_showingWarnings = !warnings.isEmpty();
+    m_statusPhrase = {};
+    if (warnings.isEmpty()) {
+        setStatus({});
+        return;
+    }
+    QStringList texts;
+    for (const Problem &problem : warnings)
+        texts << (problem.line > 0 ? tr("line %1: %2").arg(problem.line).arg(problemText(problem)) : problemText(problem));
+    if (texts.size() > 2)
+        texts = texts.mid(0, 1) << tr("and %n more", "", int(texts.size()) - 1);
+    setStatus(texts.join("; "));
+}
+
+void Backend::refreshOpenError() {
+    QStringList texts;
+    for (const Problem &problem : m_openProblems)
+        if (problem.error)
+            texts << (problem.line > 0 ? tr("line %1: %2").arg(problem.line).arg(problemText(problem))
+                                       : problemText(problem));
+    setErrorPhrase(notice("Could not open %1: %2", {m_openName, texts.join("; ")}));
+}
+
+void Backend::retranslate() {
+    if (m_openFailed)
+        refreshOpenError();
+    else if (m_errorPhrase.source || !m_errorPhrase.literal.isEmpty()) {
+        const QString message = phraseText(m_errorPhrase);
+        if (m_error != message) {
+            m_error = message;
+            emit errorChanged();
+        }
+    }
+    if (m_showingWarnings)
+        showWarnings(m_warnings);
+    else if (m_statusPhrase.source || !m_statusPhrase.literal.isEmpty())
+        setStatus(phraseText(m_statusPhrase));
+    emit sitesChanged();
+    emit mapChanged();
+}
+
 void Backend::setError(const QString &message) {
+    // A string already translated, such as a validation error. Kept as a
+    // literal so a later language change does not restore an older notice.
+    m_errorPhrase = {};
+    m_errorPhrase.literal = message;
     if (m_error == message)
         return;
     m_error = message;
@@ -209,22 +320,25 @@ bool Backend::openRecent(int index) {
 
 bool Backend::openPath(const QString &path, const QString &shownName) {
     const ParseResult result = loadSequenceFile(path);
-    QStringList errors, warnings;
-    for (const auto &problem : result.problems) {
-        const QString text = problem.line > 0 ? tr("line %1: %2").arg(problem.line).arg(problem.message)
-                                              : problem.message;
-        (problem.error ? errors : warnings) << text;
-    }
     if (!result.ok()) {
-        setError(tr("Could not open %1: %2").arg(shownName, errors.join("; ")));
+        m_openFailed = true;
+        m_openName = shownName;
+        m_openProblems = result.problems;
+        m_showingWarnings = false;
+        m_statusPhrase = {};
+        setStatus({});
+        refreshOpenError();
         return false;
     }
+    m_openFailed = false;
     load(result.plasmid, path);
-    setError({});
+    setErrorPhrase({});
     // A record with many odd features would fill the status line.
-    if (warnings.size() > 2)
-        warnings = warnings.mid(0, 1) << tr("and %n more", "", int(warnings.size()) - 1);
-    setStatus(warnings.join("; "));
+    QList<Problem> shown;
+    for (const Problem &problem : result.problems)
+        if (!problem.error)
+            shown << problem;
+    showWarnings(shown);
     return true;
 }
 
@@ -289,15 +403,15 @@ bool Backend::saveTo(const QString &pathOrUrl) {
     Plasmid saved = m_plasmid;
     saved.format = "genbank";
     if (!saveGenBank(saved, path, &error)) {
-        setError(tr("Could not save %1: %2").arg(QFileInfo(path).fileName(), error));
+        setErrorPhrase(notice("Could not save %1: %2", {QFileInfo(path).fileName(), error}));
         return false;
     }
     m_plasmid.format = "genbank";
     m_savePath = path;
     m_savedState = m_state;
     remember(path);
-    setError({});
-    setStatus(tr("Saved %1").arg(QFileInfo(path).fileName()));
+    setErrorPhrase({});
+    setStatusPhrase(notice("Saved %1", {QFileInfo(path).fileName()}));
     emit documentChanged();
     emit historyChanged();
     return true;
@@ -315,24 +429,33 @@ bool Backend::exportTo(const QString &pathOrUrl) {
     const QString path = localPath(pathOrUrl);
     QString error;
     if (!exportMap(m_plasmid, mapOptions(), path, 3000, &error)) {
-        setError(tr("Could not export %1: %2").arg(QFileInfo(path).fileName(), error));
+        setErrorPhrase(notice("Could not export %1: %2", {QFileInfo(path).fileName(), error}));
         return false;
     }
-    setError({});
-    setStatus(tr("Exported %1").arg(QFileInfo(path).fileName()));
+    setErrorPhrase({});
+    setStatusPhrase(notice("Exported %1", {QFileInfo(path).fileName()}));
     return true;
 }
 
 void Backend::commit() {
-    m_undo << Snapshot{m_plasmid.features, m_selected, m_state};
+    m_undo << Snapshot{m_plasmid.features, m_plasmid.circular, m_selected, m_state};
     m_redo.clear();
     m_state = m_nextState++;
 }
 
 void Backend::restore(const Snapshot &snapshot) {
+    const bool topology = m_plasmid.circular != snapshot.circular;
     m_plasmid.features = snapshot.features;
+    m_plasmid.circular = snapshot.circular;
     m_selected = snapshot.selected < m_plasmid.features.size() ? snapshot.selected : -1;
     m_state = snapshot.state;
+    if (topology) {
+        findSites();
+        recomputeSites();
+        emit documentChanged();
+        emit sitesChanged();
+        emit viewChanged();
+    }
     emit featuresChanged();
     emit selectionChanged();
     emit historyChanged();
@@ -342,14 +465,14 @@ void Backend::restore(const Snapshot &snapshot) {
 void Backend::undo() {
     if (m_undo.isEmpty())
         return;
-    m_redo << Snapshot{m_plasmid.features, m_selected, m_state};
+    m_redo << Snapshot{m_plasmid.features, m_plasmid.circular, m_selected, m_state};
     restore(m_undo.takeLast());
 }
 
 void Backend::redo() {
     if (m_redo.isEmpty())
         return;
-    m_undo << Snapshot{m_plasmid.features, m_selected, m_state};
+    m_undo << Snapshot{m_plasmid.features, m_plasmid.circular, m_selected, m_state};
     restore(m_redo.takeLast());
 }
 
@@ -380,6 +503,21 @@ void Backend::selectStep(int delta) {
     const int at = order.indexOf(m_selected);
     const int next = at < 0 ? (delta > 0 ? 0 : order.size() - 1) : (at + delta + order.size()) % order.size();
     select(order[next]);
+}
+
+void Backend::setCircular(bool circular) {
+    if (!hasSequence() || m_plasmid.circular == circular)
+        return;
+    commit();
+    m_plasmid.circular = circular;
+    findSites();
+    recomputeSites();
+    setStatusPhrase(notice(circular ? "Read as circular" : "Read as linear"));
+    emit documentChanged();
+    emit historyChanged();
+    emit viewChanged();
+    emit sitesChanged();
+    emit mapChanged();
 }
 
 void Backend::setLinear(bool value) {
@@ -422,7 +560,10 @@ int Backend::search(const QString &text) {
     m_hits.clear();
     m_currentHit = -1;
     const bool valid = isValidMotif(motif.toLatin1());
-    setStatus(motif.isEmpty() || valid ? QString() : tr("A motif is made of bases and IUPAC codes (ACGT, N, R, Y, ...)"));
+    if (motif.isEmpty() || valid)
+        setStatusPhrase({});
+    else
+        setStatusPhrase(notice("A motif is made of bases and IUPAC codes (ACGT, N, R, Y, ...)"));
     if (valid) {
         m_hits = findMotif(m_plasmid.sequence, motif.toLatin1(), m_plasmid.circular);
         std::stable_sort(m_hits.begin(), m_hits.end(), [](const Match &a, const Match &b) { return a.start < b.start; });
@@ -538,6 +679,8 @@ bool Backend::applyValues(Feature *feature, const QVariantMap &values, QString *
                 *error = tr("On a linear sequence the start comes before the end");
                 return false;
             }
+            // The file's location text no longer describes this feature.
+            feature->sourceLocation.clear();
         }
     }
     if (values.contains("label"))

@@ -1,15 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Plasmid
-Comment=Draw a clean plasmid map from a GenBank or FASTA file
-Comment[da]=Tegn et rent plasmidkort fra en GenBank- eller FASTA-fil
-Comment[de]=Zeichne eine saubere Plasmidkarte aus einer GenBank- oder FASTA-Datei
-Comment[es_MX]=Dibuja un mapa de plásmido limpio a partir de un archivo GenBank o FASTA
-Comment[fr]=Dessinez une carte de plasmide nette à partir d’un fichier GenBank ou FASTA
+Comment=Draw a clean plasmid map from a GenBank, SnapGene or FASTA file
+Comment[da]=Tegn et rent plasmidkort fra en GenBank-, SnapGene- eller FASTA-fil
+Comment[de]=Zeichne eine saubere Plasmidkarte aus einer GenBank-, SnapGene- oder FASTA-Datei
+Comment[es_MX]=Dibuja un mapa de plásmido limpio a partir de un archivo GenBank, SnapGene o FASTA
+Comment[fr]=Dessinez une carte de plasmide nette à partir d’un fichier GenBank, SnapGene ou FASTA
 Exec=plasmid open %f
 Icon=plasmid
 Terminal=false
 Categories=Science;Biology;Education;
-MimeType=chemical/x-genbank;chemical/seq-na-fasta;
+MimeType=chemical/x-genbank;chemical/seq-na-fasta;application/x-snapgene;
 Keywords=plasmid;GenBank;FASTA;DNA;map;restriction;cloning;
 StartupWMClass=plasmid
