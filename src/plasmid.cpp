@@ -456,6 +456,8 @@ QList<Match> findMotif(const QByteArray &sequence, const QByteArray &motif, bool
 }
 
 QString formatLocation(const Feature &feature) {
+    if (!feature.sourceLocation.isEmpty())
+        return feature.sourceLocation;
     QStringList parts;
     for (const auto &range : feature.ranges)
         parts << (range.end - range.start == 1 ? QString::number(range.end)
@@ -501,7 +503,7 @@ ParseResult parseGenBank(const QString &text) {
         const int number = i + 1;
         if (section == Section::Done) {
             if (line.startsWith("LOCUS")) {
-                result.problems << Problem{number, false, "The file holds more than one record; showing the first"};
+                result.problems << makeProblem(number, false, "The file holds more than one record; showing the first");
                 break;
             }
             continue;
@@ -514,7 +516,7 @@ ParseResult parseGenBank(const QString &text) {
             if (line.trimmed().isEmpty())
                 continue;
             if (!line.startsWith("LOCUS")) {
-                result.problems << Problem{number, true, "A GenBank file starts with a LOCUS line"};
+                result.problems << makeProblem(number, true, "A GenBank file starts with a LOCUS line");
                 return result;
             }
             const QStringList tokens = line.mid(5).split(' ', Qt::SkipEmptyParts);
@@ -524,7 +526,7 @@ ParseResult parseGenBank(const QString &text) {
                 if ((token == "bp" || token == "aa") && t > 0)
                     declaredLength = tokens[t - 1].toInt();
                 if (token == "aa")
-                    result.problems << Problem{number, true, "This is a protein record, not a DNA sequence"};
+                    result.problems << makeProblem(number, true, "This is a protein record, not a DNA sequence");
                 if (token.compare("circular", Qt::CaseInsensitive) == 0)
                     plasmid.circular = true;
                 else if (token.compare("linear", Qt::CaseInsensitive) == 0)
@@ -538,8 +540,8 @@ ParseResult parseGenBank(const QString &text) {
                 if (plasmid.molecule.contains("RNA")) {
                     plasmid.circular = false;
                 } else {
-                    result.problems << Problem{number, false,
-                                               "LOCUS gives no topology; treating the sequence as circular"};
+                    result.problems << makeProblem(number, false,
+                                                    "LOCUS gives no topology; treating the sequence as circular");
                 }
             }
             // Division and date are the last two tokens when present.
@@ -576,7 +578,7 @@ ParseResult parseGenBank(const QString &text) {
             if (!line.startsWith(' ') && !line.trimmed().isEmpty()) {
                 // Some files put BASE COUNT or CONTIG between features and sequence.
                 if (line.startsWith("CONTIG"))
-                    result.problems << Problem{number, true, "Contig records without a sequence are not supported"};
+                    result.problems << makeProblem(number, true, "Contig records without a sequence are not supported");
                 continue;
             }
             if (line.trimmed().isEmpty())
@@ -619,34 +621,33 @@ ParseResult parseGenBank(const QString &text) {
                        (parenDepth(current.location) > 0 || current.location.endsWith(','))) {
                 current.location += content;
             } else {
-                result.problems << Problem{number, false, "Skipped a line that is not part of a feature"};
+                result.problems << makeProblem(number, false, "Skipped a line that is not part of a feature");
             }
             continue;
         }
         if (section == Section::Origin) {
             if (const QChar bad = appendBases(line, &sequence); !bad.isNull())
-                result.problems << Problem{number, true, QStringLiteral("\"%1\" is not a base").arg(bad)};
+                result.problems << makeProblem(number, true, "\"%1\" is not a base", {QString(bad)});
         }
     }
 
     plasmid.header = header.join('\n');
     plasmid.sequence = sequence;
     if (section == Section::Before) {
-        result.problems << Problem{1, true, "The file is empty"};
+        result.problems << makeProblem(1, true, "The file is empty");
         return result;
     }
     if (!originLine) {
-        result.problems << Problem{int(lines.size()), true, "The record has no sequence (no ORIGIN section)"};
+        result.problems << makeProblem(int(lines.size()), true, "The record has no sequence (no ORIGIN section)");
         return result;
     }
     if (sequence.isEmpty())
-        result.problems << Problem{originLine, true, "The sequence is empty"};
+        result.problems << makeProblem(originLine, true, "The sequence is empty");
     if (section != Section::Done)
-        result.problems << Problem{int(lines.size()), false, "The record does not end with //"};
+        result.problems << makeProblem(int(lines.size()), false, "The record does not end with //");
     if (declaredLength >= 0 && declaredLength != sequence.size())
-        result.problems << Problem{1, false,
-                                   QStringLiteral("LOCUS says %1 bp but the sequence has %2 bp")
-                                       .arg(declaredLength).arg(sequence.size())};
+        result.problems << makeProblem(1, false, "LOCUS says %1 bp but the sequence has %2 bp",
+                                       {QString::number(declaredLength), QString::number(sequence.size())});
     if (plasmid.name.isEmpty())
         plasmid.name = "Untitled";
 
@@ -660,8 +661,8 @@ ParseResult parseGenBank(const QString &text) {
             if (!parseLocation(item.location, sequence.size(), false, &ranges, &strand, &error) &&
                 parseLocation(item.location, sequence.size(), true, &ranges, &strand, &error)) {
                 plasmid.circular = true;
-                result.problems << Problem{item.line, false,
-                                           "A feature runs across the origin, so the sequence is read as circular"};
+                result.problems << makeProblem(item.line, false,
+                                                "A feature runs across the origin, so the sequence is read as circular");
                 break;
             }
         }
@@ -671,11 +672,11 @@ ParseResult parseGenBank(const QString &text) {
         int strand = 1;
         // One location this reader can't follow loses that feature, not the file.
         if (!parseLocation(item.location, sequence.size(), plasmid.circular, &item.feature.ranges, &strand, &error)) {
-            result.problems << Problem{item.line, false,
-                                       QStringLiteral("Left out a %1: %2").arg(item.feature.type, error)};
+            result.problems << makeProblem(item.line, false, "Left out a %1: %2", {item.feature.type, error});
             continue;
         }
         item.feature.strand = strand;
+        item.feature.sourceLocation = QString(item.location).remove(QRegularExpression("\\s"));
         plasmid.features << item.feature;
     }
     return result;
@@ -694,7 +695,7 @@ ParseResult parseFasta(const QString &text) {
             continue;
         if (line.startsWith('>')) {
             if (seenHeader) {
-                result.problems << Problem{i + 1, false, "The file holds more than one sequence; showing the first"};
+                result.problems << makeProblem(i + 1, false, "The file holds more than one sequence; showing the first");
                 break;
             }
             seenHeader = true;
@@ -706,14 +707,14 @@ ParseResult parseFasta(const QString &text) {
             continue;
         }
         if (const QChar bad = appendBases(line, &plasmid.sequence, "*-"); !bad.isNull())
-            result.problems << Problem{i + 1, true, QStringLiteral("\"%1\" is not a base").arg(bad)};
+            result.problems << makeProblem(i + 1, true, "\"%1\" is not a base", {QString(bad)});
     }
     if (plasmid.name.isEmpty())
         plasmid.name = "Untitled";
     if (plasmid.sequence.isEmpty())
-        result.problems << Problem{1, true, "The file holds no sequence"};
+        result.problems << makeProblem(1, true, "The file holds no sequence");
     else if (plasmid.circular)
-        result.problems << Problem{1, false, "FASTA has no topology; treating the sequence as circular"};
+        result.problems << makeProblem(1, false, "FASTA has no topology; treating the sequence as circular");
     return result;
 }
 
@@ -737,8 +738,8 @@ ParseResult parseSequence(const QByteArray &data) {
         return result;
     }
     ParseResult result;
-    result.problems << Problem{1, true, start.isEmpty() ? QStringLiteral("The file is empty")
-                                                        : QStringLiteral("This is neither a GenBank nor a FASTA file")};
+    result.problems << makeProblem(1, true, start.isEmpty() ? "The file is empty"
+                                                            : "This is neither a GenBank nor a FASTA file");
     return result;
 }
 
@@ -746,7 +747,7 @@ ParseResult loadSequenceFile(const QString &path) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         ParseResult result;
-        result.problems << Problem{0, true, file.errorString()};
+        result.problems << Problem{0, true, file.errorString(), nullptr, {}};
         return result;
     }
     ParseResult result = parseSequence(file.readAll());
@@ -812,6 +813,9 @@ QString writeGenBank(const Plasmid &plasmid) {
 
 bool saveGenBank(const Plasmid &plasmid, const QString &path, QString *error) {
     QSaveFile file(path);
+    // A folder that cannot hold a temp file fails the save, rather than
+    // truncating the GenBank file and rewriting it in place.
+    file.setDirectWriteFallback(false);
     const QByteArray data = writeGenBank(plasmid).toUtf8();
     if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
         if (error)

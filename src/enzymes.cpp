@@ -53,8 +53,12 @@ QList<Cut> findCuts(const QByteArray &sequence, bool circular, const Enzyme &enz
         cuts << Cut{position, match.start + 1, match.strand};
     }
     std::sort(cuts.begin(), cuts.end(), [](const Cut &a, const Cut &b) { return a.position < b.position; });
+    // Two recognition sites can cleave the same bond. They are still two
+    // sites: collapsing them made a double cutter look like a single cutter.
     cuts.erase(std::unique(cuts.begin(), cuts.end(),
-                           [](const Cut &a, const Cut &b) { return a.position == b.position; }),
+                           [](const Cut &a, const Cut &b) {
+                               return a.position == b.position && a.siteStart == b.siteStart && a.strand == b.strand;
+                           }),
                cuts.end());
     return cuts;
 }

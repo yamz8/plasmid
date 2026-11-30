@@ -40,7 +40,7 @@ struct Command {
     // Loads the file, or prints why it can't and returns false.
     bool load(ParseResult *result) const {
         if (argument(1).isEmpty()) {
-            print(stderr, "Name a GenBank or FASTA file.");
+            print(stderr, "Name a GenBank, SnapGene or FASTA file.");
             return false;
         }
         *result = loadSequenceFile(argument(1));
@@ -94,7 +94,7 @@ int check(const QStringList &arguments) {
     Command command("check", "Parse a sequence file and report its features and every problem found.");
     command.parser.process(arguments);
     if (command.argument(1).isEmpty())
-        return fail("Name a GenBank or FASTA file.");
+        return fail("Name a GenBank, SnapGene or FASTA file.");
     const ParseResult result = loadSequenceFile(command.argument(1));
     const Plasmid &plasmid = result.plasmid;
     int errors = 0;
@@ -261,6 +261,7 @@ int skill(const QStringList &arguments) {
     const QDir home = QDir::home();
     const QString directory = home.filePath(".agents/skills/plasmid");
     QSaveFile file(directory + "/SKILL.md");
+    file.setDirectWriteFallback(false);
     if (!QDir().mkpath(directory) || !file.open(QIODevice::WriteOnly) || file.write(text) < 0 || !file.commit())
         return fail("Could not write " + file.fileName());
     if (!command.json())
@@ -297,7 +298,7 @@ QString cliSummary() {
     return "Window:\n"
            "  open [file]                  Open the map window\n\n"
            "Commands that need no display (plasmid help <command> for options):\n"
-           "  check <file>                 Parse a GenBank or FASTA file; list features and problems\n"
+           "  check <file>                 Parse a GenBank, SnapGene or FASTA file; list features and problems\n"
            "  sites <file>                 List restriction sites (--enzymes EcoRI,BamHI)\n"
            "  render <file> <out.svg|png>  Draw the map (--linear, --enzymes, --all-cutters)\n"
            "  skill [install]              Print the skill for coding agents, or install it\n\n"

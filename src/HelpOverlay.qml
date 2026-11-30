@@ -6,7 +6,7 @@ import QtQuick.Layouts
 // Every shortcut, on ?.
 Rectangle {
     id: overlay
-    color: "#cc0e0e10"
+    color: theme.light ? "#ccf4f1ea" : "#cc0e0e10"
     signal dismissed()
 
     MouseArea {
@@ -15,9 +15,10 @@ Rectangle {
     }
 
     readonly property var shortcuts: [
-        ["Ctrl+O", qsTr("Open a GenBank or FASTA file")],
+        ["Ctrl+O", qsTr("Open a GenBank, SnapGene or FASTA file")],
         ["1 … 9", qsTr("Open a recent file, before one is open")],
         ["Space", qsTr("Switch between circular and linear view")],
+        ["T", qsTr("Toggle whether the sequence is circular")],
         ["E", qsTr("Show or hide the enzyme list")],
         ["/", qsTr("Search for a motif or primer")],
         ["Enter / Shift+Enter", qsTr("Next or previous match while searching")],
@@ -44,8 +45,8 @@ Rectangle {
         width: Math.min(parent.width - 48, grid.implicitWidth + 64)
         height: Math.min(parent.height - 48, column.implicitHeight + 48)
         radius: theme.radius
-        color: "#18181c"
-        border.color: "#2b2b31"
+        color: theme.colors.dark_background
+        border.color: theme.colors.selection
 
         Column {
             id: column
@@ -67,7 +68,7 @@ Rectangle {
                     delegate: Label {
                         readonly property var entry: overlay.shortcuts[Math.floor(index / 2)]
                         text: index % 2 === 0 ? entry[0] : entry[1]
-                        color: index % 2 === 0 ? theme.accent : "#e8e9eb"
+                        color: index % 2 === 0 ? theme.accent : theme.foreground
                         font.family: index % 2 === 0 ? "monospace" : Qt.application.font.family
                     }
                 }

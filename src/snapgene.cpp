@@ -100,10 +100,8 @@ void readFeatures(const QByteArray &xml, Plasmid *plasmid, QList<Problem> *probl
             QString error;
             if (segments.isEmpty() || !rangesOf(segments, plasmid->length(), plasmid->circular, feature.strand,
                                                 &feature.ranges, &error)) {
-                problems->append(Problem{0, false, QStringLiteral("Left out the %1 \"%2\": %3")
-                                                       .arg(feature.type, feature.label(),
-                                                            error.isEmpty() ? QStringLiteral("it has no location")
-                                                                            : error)});
+                const QString why = error.isEmpty() ? QStringLiteral("it has no location") : error;
+                problems->append(makeProblem(0, false, "Left out the %1 \"%2\": %3", {feature.type, feature.label(), why}));
                 continue;
             }
             // White is SnapGene's color for none, and would vanish on a
@@ -164,13 +162,13 @@ ParseResult parseSnapGene(const QByteArray &data) {
     bool seenSequence = false;
     for (qsizetype at = 0; at < data.size();) {
         if (at + 5 > data.size()) {
-            result.problems << Problem{0, false, "The file ends in the middle of a packet"};
+            result.problems << makeProblem(0, false, "The file ends in the middle of a packet");
             break;
         }
         const char type = data[at];
         const quint32 size = bigEndian(data, at + 1);
         if (size > quint32(data.size() - at - 5)) {
-            result.problems << Problem{0, !seenSequence, "The file is cut short"};
+            result.problems << makeProblem(0, !seenSequence, "The file is cut short");
             break;
         }
         const QByteArray body = data.mid(at + 5, size);
@@ -186,7 +184,7 @@ ParseResult parseSnapGene(const QByteArray &data) {
                     bad = QChar::fromLatin1(c);
             }
             if (!bad.isNull())
-                result.problems << Problem{0, true, QStringLiteral("\"%1\" is not a base").arg(bad)};
+                result.problems << makeProblem(0, true, "\"%1\" is not a base", {QString(bad)});
         } else if (type == 0x0A) {
             features = body;
         } else if (type == 0x05) {
@@ -196,7 +194,7 @@ ParseResult parseSnapGene(const QByteArray &data) {
         }
     }
     if (!seenSequence || plasmid.sequence.isEmpty()) {
-        result.problems << Problem{0, true, "The SnapGene file holds no DNA sequence"};
+        result.problems << makeProblem(0, true, "The SnapGene file holds no DNA sequence");
         return result;
     }
     // Features are read after the sequence, whichever comes first, since

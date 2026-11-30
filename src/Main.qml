@@ -12,10 +12,12 @@ ApplicationWindow {
     minimumHeight: 420
     visible: true
     title: backend.hasSequence ? (backend.dirty ? "• " : "") + backend.name + " — Plasmid" : "Plasmid"
-    color: "#0e0e10"
+    color: theme.background
 
-    Material.theme: Material.Dark
+    Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
     Material.roundedScale: theme.radius
 
     property bool helpVisible: false
@@ -24,11 +26,14 @@ ApplicationWindow {
     property bool searching: false
     // What to do once unsaved changes are saved or discarded.
     property string pendingAction: ""
+    property string pendingDrop: ""
     property bool closeConfirmed: false
     readonly property bool modal: helpVisible || featureDialog.visible || confirmDialog.visible
-    readonly property color panelColor: "#16161a"
-    readonly property color lineColor: "#27272d"
-    readonly property color mutedColor: "#8b919a"
+    // Single-key shortcuts must not fire while a motif is being typed.
+    readonly property bool typing: searchField.activeFocus
+    readonly property color panelColor: theme.colors.dark_background
+    readonly property color lineColor: theme.colors.selection
+    readonly property color mutedColor: theme.colors.muted
     // The map keeps at least this much height; the sequence strip shows only
     // in what is left over, and shrinks to its position line otherwise.
     // While searching the strip shows the match, so the map gives up more.
@@ -57,6 +62,8 @@ ApplicationWindow {
             Qt.quit()
         } else if (action === "open") {
             backend.openDialog()
+        } else if (action === "drop" && pendingDrop !== "") {
+            backend.openFile(pendingDrop)
         }
     }
 
@@ -97,35 +104,36 @@ ApplicationWindow {
         delegate: Shortcut {
             sequence: String(index + 1)
             context: Qt.ApplicationShortcut
-            enabled: !win.modal && !backend.hasSequence && index < backend.recentFiles.length
+            enabled: !win.modal && !win.typing && !backend.hasSequence && index < backend.recentFiles.length
             onActivated: backend.openRecent(index)
         }
     }
-    Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !featureDialog.visible && !confirmDialog.visible; onActivated: win.helpVisible = !win.helpVisible }
-    Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: win.guard("quit") }
+    Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !featureDialog.visible && !confirmDialog.visible && !win.typing; onActivated: win.helpVisible = !win.helpVisible }
+    Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: win.guard("quit") }
     Shortcut { sequences: [StandardKey.Open]; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: win.guard("open") }
-    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.circular; onActivated: backend.linear = !backend.linear }
-    Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.hasSequence; onActivated: win.enzymesVisible = !win.enzymesVisible }
-    Shortcut { sequence: "S"; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.hasSequence; onActivated: win.stripVisible = !win.stripVisible }
-    Shortcut { sequence: "/"; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.hasSequence; onActivated: { win.searching = true; searchField.forceActiveFocus(); searchField.selectAll() } }
-    Shortcut { sequence: "A"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: win.addFeature() }
-    Shortcut { sequences: ["Return", "Enter"]; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.selected >= 0; onActivated: win.editSelected() }
-    Shortcut { sequences: ["Delete", "Backspace"]; context: Qt.ApplicationShortcut; enabled: !win.modal && backend.selected >= 0; onActivated: backend.removeFeature(backend.selected) }
-    Shortcut { sequence: "Left"; context: Qt.ApplicationShortcut; enabled: !win.modal && !backend.linear; onActivated: backend.rotate(-5) }
-    Shortcut { sequence: "Right"; context: Qt.ApplicationShortcut; enabled: !win.modal && !backend.linear; onActivated: backend.rotate(5) }
-    Shortcut { sequence: "Up"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.selectStep(-1) }
-    Shortcut { sequence: "Down"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.selectStep(1) }
-    Shortcut { sequence: "Shift+Left"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.moveCursor(-1) }
-    Shortcut { sequence: "Shift+Right"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.moveCursor(1) }
-    Shortcut { sequence: "Ctrl+Left"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.moveCursor(-10) }
-    Shortcut { sequence: "Ctrl+Right"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.moveCursor(10) }
-    Shortcut { sequence: "Ctrl+Z"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.undo() }
-    Shortcut { sequence: "Ctrl+Shift+Z"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.redo() }
+    Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && backend.circular; onActivated: backend.linear = !backend.linear }
+    Shortcut { sequence: "E"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && backend.hasSequence; onActivated: win.enzymesVisible = !win.enzymesVisible }
+    Shortcut { sequence: "S"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && backend.hasSequence; onActivated: win.stripVisible = !win.stripVisible }
+    Shortcut { sequence: "T"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && backend.hasSequence; onActivated: backend.setCircular(!backend.circular) }
+    Shortcut { sequence: "/"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && backend.hasSequence; onActivated: { win.searching = true; searchField.forceActiveFocus(); searchField.selectAll() } }
+    Shortcut { sequence: "A"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: win.addFeature() }
+    Shortcut { sequences: ["Return", "Enter"]; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && backend.selected >= 0; onActivated: win.editSelected() }
+    Shortcut { sequences: ["Delete", "Backspace"]; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && backend.selected >= 0; onActivated: backend.removeFeature(backend.selected) }
+    Shortcut { sequence: "Left"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && !backend.linear; onActivated: backend.rotate(-5) }
+    Shortcut { sequence: "Right"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing && !backend.linear; onActivated: backend.rotate(5) }
+    Shortcut { sequence: "Up"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: backend.selectStep(-1) }
+    Shortcut { sequence: "Down"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: backend.selectStep(1) }
+    Shortcut { sequence: "Shift+Left"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: backend.moveCursor(-1) }
+    Shortcut { sequence: "Shift+Right"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: backend.moveCursor(1) }
+    Shortcut { sequence: "Ctrl+Left"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: backend.moveCursor(-10) }
+    Shortcut { sequence: "Ctrl+Right"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: backend.moveCursor(10) }
+    Shortcut { sequence: "Ctrl+Z"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: backend.undo() }
+    Shortcut { sequence: "Ctrl+Shift+Z"; context: Qt.ApplicationShortcut; enabled: !win.modal && !win.typing; onActivated: backend.redo() }
     Shortcut { sequence: "Ctrl+S"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.save() }
     Shortcut { sequence: "Ctrl+Shift+S"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.saveAs() }
     Shortcut { sequence: "Ctrl+E"; context: Qt.ApplicationShortcut; enabled: !win.modal; onActivated: backend.exportDialog() }
     Shortcut {
-        sequence: "Escape"; context: Qt.ApplicationShortcut; enabled: !featureDialog.visible && !confirmDialog.visible
+        sequence: "Escape"; context: Qt.ApplicationShortcut; enabled: !featureDialog.visible && !confirmDialog.visible && !win.typing
         onActivated: {
             if (win.helpVisible) win.helpVisible = false
             else if (win.searching) { win.searching = false; backend.clearSearch() }
@@ -144,8 +152,10 @@ ApplicationWindow {
         DropArea {
             anchors.fill: parent
             onDropped: drop => {
-                if (drop.hasUrls && !backend.dirty)
-                    backend.openFile(drop.urls[0].toString())
+                if (!drop.hasUrls)
+                    return
+                win.pendingDrop = drop.urls[0].toString()
+                win.guard("drop")
             }
         }
 
@@ -206,6 +216,13 @@ ApplicationWindow {
                     }
                     ToolButton {
                         visible: backend.hasSequence
+                        text: backend.circular ? qsTr("Ring") : qsTr("Line")
+                        onClicked: backend.setCircular(!backend.circular)
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Toggle whether the sequence is circular")
+                    }
+                    ToolButton {
+                        visible: backend.hasSequence
                         text: qsTr("Enzymes")
                         checkable: true
                         checked: win.enzymesVisible
@@ -229,7 +246,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 visible: backend.error !== ""
                 Layout.preferredHeight: visible ? errorText.implicitHeight + 20 : 0
-                color: "#3a1d1f"
+                color: theme.light ? Qt.rgba(theme.colors.red.r, theme.colors.red.g, theme.colors.red.b, 0.16) : "#3a1d1f"
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 16
@@ -237,7 +254,7 @@ ApplicationWindow {
                     Label {
                         id: errorText
                         text: backend.error
-                        color: "#ffb4ab"
+                        color: theme.light ? theme.colors.red : "#ffb4ab"
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                     }
@@ -294,7 +311,7 @@ ApplicationWindow {
                         spacing: 14
                         Label {
                             Layout.alignment: Qt.AlignHCenter
-                            text: qsTr("Open a GenBank or FASTA file to draw its map")
+                            text: qsTr("Open a GenBank, SnapGene or FASTA file to draw its map")
                             font.pixelSize: 18
                         }
                         Label {
@@ -422,7 +439,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: visible ? (win.stripFits ? win.stripHeight : 26) : 0
                 visible: win.stripVisible && backend.hasSequence
-                color: "#121215"
+                color: theme.colors.darker_background
                 Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: win.lineColor }
 
                 Label {
@@ -455,6 +472,9 @@ ApplicationWindow {
                     document: backend
                     accent: theme.accent
                     accentForeground: theme.accentForeground
+                    foreground: theme.foreground
+                    muted: theme.colors.muted
+                    panel: theme.colors.darker_background
                 }
             }
         }
@@ -485,6 +505,8 @@ ApplicationWindow {
         }
 
         footer: DialogButtonBox {
+            LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+            LayoutMirroring.childrenInherit: true
             ThemedButton {
                 text: qsTr("Discard")
                 DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole

@@ -1,6 +1,8 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QRandomGenerator>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -172,6 +174,7 @@ private slots:
         QCOMPARE(result.problems.first().line, 7);
         QVERIFY(!result.problems.first().error);
         QVERIFY(result.problems.first().message.contains("outside"));
+        QVERIFY(result.problems.first().source);
 
         // A linear record whose feature runs across the origin is a circle.
         QString wrapped = SmallRecord;
@@ -189,6 +192,40 @@ private slots:
 
         QVERIFY(!parseGenBank("LOCUS       empty 0 bp DNA circular\n//\n").ok());
         QVERIFY(!parseSequence("hello").ok());
+    }
+
+    void genBankKeepsLocationText()
+    {
+        const char *record = R"(LOCUS       partial                   40 bp    DNA     circular SYN 01-JAN-2026
+FEATURES             Location/Qualifiers
+     gene            <1..>20
+                     /gene="partial"
+     CDS             order(1..5,10..15)
+                     /gene="ordered"
+     misc_feature    12^13
+                     /note="between bases"
+     misc_feature    one-of(8,12)..16
+                     /note="uncertain end"
+ORIGIN
+        1 atgcatgcat ggatccgggg aaaacccctt gaattcaaaa
+//
+)";
+        const Plasmid parsed = parseGenBank(record).plasmid;
+        QCOMPARE(parsed.features.size(), 4);
+        const QString written = writeGenBank(parsed);
+        QVERIFY(written.contains("<1..>20"));
+        QVERIFY(written.contains("order(1..5,10..15)"));
+        QVERIFY(written.contains("12^13"));
+        QVERIFY(written.contains("one-of(8,12)..16"));
+        // The bases still parse, and a second save does not degrade them.
+        const QString again = writeGenBank(parseGenBank(written).plasmid);
+        QVERIFY(again.contains("<1..>20"));
+        QVERIFY(again.contains("order(1..5,10..15)"));
+
+        Plasmid edited = parsed;
+        edited.features[0].ranges = {Range{0, 10}};
+        edited.features[0].sourceLocation.clear();
+        QVERIFY(!writeGenBank(edited).contains("<1..>20"));
     }
 
     void snapGeneParses()
@@ -288,6 +325,14 @@ private slots:
         const QList<Cut> eco = findCuts("AAGAATTCAA", false, *findEnzyme("EcoRI"));
         QCOMPARE(eco.size(), 1);
         QCOMPARE(eco[0].position, 3);
+
+        // Two BsaI sites can cleave the same bond. They are still two sites,
+        // or a double cutter would be drawn as a single cutter.
+        const QList<Cut> sameBond = findCuts("GGTCTCAAAAAAGAGACCAAAAAA", true, *bsa);
+        QCOMPARE(sameBond.size(), 2);
+        QCOMPARE(sameBond[0].position, 7);
+        QCOMPARE(sameBond[1].position, 7);
+        QVERIFY(sameBond[0].siteStart != sameBond[1].siteStart);
     }
 
     void sitesWrapAroundOrigin()
@@ -548,6 +593,26 @@ ORIGIN
         QCOMPARE(backend.plasmid().features.size(), count);
     }
 
+    void backendCanChangeTopology()
+    {
+        Backend backend;
+        QVERIFY(backend.openFile(examplePath()));
+        QVERIFY(backend.circular());
+        QVERIFY(!backend.dirty());
+        const int sites = backend.siteCount();
+        backend.setCircular(false);
+        QVERIFY(!backend.circular());
+        QVERIFY(backend.linear());
+        QVERIFY(backend.dirty());
+        QCOMPARE(backend.status(), QString("Read as linear"));
+        backend.undo();
+        QVERIFY(backend.circular());
+        QVERIFY(!backend.dirty());
+        QCOMPARE(backend.siteCount(), sites);
+        backend.setCircular(true);
+        QVERIFY(!backend.dirty());
+    }
+
     void backendSaveKeepsTheSource()
     {
         QTemporaryDir dir;
@@ -701,32 +766,65 @@ ORIGIN
     {
         QTemporaryDir dir;
         Theme theme(dir.path());
-        QCOMPARE(theme.accent(), QString("#FFD60A"));
-        QCOMPARE(theme.accentForeground(), QString("black"));
+        QCOMPARE(theme.accent(), QColor("#FFD60A"));
+        QCOMPARE(theme.accentForeground(), QColor("black"));
+        QCOMPARE(theme.background(), QColor("#0e0e10"));
+        QVERIFY(!theme.light());
+        QCOMPARE(theme.radius(), 0);
     }
 
     void themeReadsAccent()
     {
         QTemporaryDir dir;
         QDir(dir.path()).mkpath("theme");
-        writeFile(dir.path() + "/theme/colors.toml", "accent = \"#112233\"\n");
+        writeFile(dir.path() + "/theme/colors.toml",
+                  "mode = \"light\"\n"
+                  "accent = \"#112233\"\n"
+                  "bg = #fafafa # paper\n"
+                  "foreground = '#202020'\n"
+                  "color1 = \"#aa0000\"\n");
         Theme theme(dir.path());
-        QCOMPARE(theme.accent(), QString("#112233"));
-        QCOMPARE(theme.accentForeground(), QString("white"));
+        QCOMPARE(theme.accent(), QColor("#112233"));
+        QCOMPARE(theme.accentForeground(), QColor("white"));
+        QCOMPARE(theme.background(), QColor("#fafafa"));
+        QCOMPARE(theme.foreground(), QColor("#202020"));
+        QCOMPARE(theme.colors().value("red").value<QColor>(), QColor("#aa0000"));
+        QVERIFY(theme.light());
+
+        // A bare accent, which some themes write, is still the accent.
+        writeFile(dir.path() + "/theme/colors.toml", "accent = #abcdef\n");
+        Theme bare(dir.path());
+        QCOMPARE(bare.accent(), QColor("#abcdef"));
     }
 
-    void themeFollowsHyprlandRounding()
+    void themeAsksHyprlandAgainOnlyWhenItReloads()
     {
-        QTemporaryDir dir;
-        const QString response = dir.filePath("response.json"), command = dir.filePath("hyprctl");
-        writeFile(command, "#!/bin/sh\ncat '" + response.toUtf8() + "'\n");
+        QTemporaryDir dir, hypr;
+        const QString response = hypr.filePath("response.json"), command = hypr.filePath("hyprctl");
+        const QString calls = hypr.filePath("calls");
+        writeFile(command, "#!/bin/sh\necho call >> '" + calls.toUtf8() + "'\ncat '" + response.toUtf8() + "'\n");
         QVERIFY(QFile::setPermissions(command, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
-        writeFile(response, "{\"int\":0}");
+        writeFile(response, "{\"int\":4}");
+        QLocalServer events;
+        QVERIFY(events.listen(hypr.filePath("events.sock")));
 
-        Theme theme(dir.path(), nullptr, command);
-        QCOMPARE(theme.radius(), 0);
-        writeFile(response, "{\"int\":6}");
-        QTRY_COMPARE(theme.radius(), 6);
+        // Once on start, and once more when the event socket connects.
+        Theme theme(dir.path(), nullptr, command, events.fullServerName());
+        QTRY_VERIFY(events.hasPendingConnections());
+        QLocalSocket *hyprland = events.nextPendingConnection();
+        QTRY_COMPARE(theme.radius(), 4);
+
+        writeFile(response, "{\"int\":10}");
+        QTest::qWait(300);
+        QCOMPARE(theme.radius(), 4);
+        // A partial line is not a reload.
+        hyprland->write("activewindow>>kitty,~\nconfigrel");
+        hyprland->flush();
+        QTest::qWait(100);
+        QCOMPARE(theme.radius(), 4);
+        hyprland->write("oaded>>\n");
+        hyprland->flush();
+        QTRY_COMPARE(theme.radius(), 10);
     }
 
     void translatorFallsBackToEnglish()

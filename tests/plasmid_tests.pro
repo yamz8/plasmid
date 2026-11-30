@@ -1,4 +1,4 @@
-QT += core gui quick quickcontrols2 testlib dbus svg
+QT += core gui quick quickcontrols2 testlib dbus svg network
 CONFIG += c++17 testcase
 TARGET = plasmid_tests
 TEMPLATE = app

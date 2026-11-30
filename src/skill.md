@@ -1,15 +1,16 @@
 ---
 name: plasmid
 description: |
-  Read plasmid and other DNA sequence files (GenBank .gb/.gbk, FASTA), list
-  their features and restriction sites, and draw circular or linear plasmid
-  maps as SVG or PNG for papers and slides. Use for any request to inspect a
-  plasmid, find where enzymes cut, check a GenBank file, or make a plasmid map.
+  Read plasmid and other DNA sequence files (GenBank .gb/.gbk, SnapGene .dna,
+  FASTA), list their features and restriction sites, and draw circular or
+  linear plasmid maps as SVG or PNG for papers and slides. Use for any request
+  to inspect a plasmid, find where enzymes cut, check a sequence file, or make
+  a plasmid map.
 ---
 
 # Plasmid
 
-`plasmid` reads one GenBank or FASTA file and draws a clean map of it. No
+`plasmid` reads one GenBank, SnapGene or FASTA file and draws a clean map of it. No
 command needs a display. Every command takes `--json`, exits 0 on success and
 1 on failure, and writes errors to stderr.
 

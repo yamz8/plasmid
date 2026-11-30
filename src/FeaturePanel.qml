@@ -33,7 +33,7 @@ ColumnLayout {
     }
     Label {
         text: panel.feature.type || ""
-        color: "#8b919a"
+        color: theme.colors.muted
     }
 
     GridLayout {
@@ -41,17 +41,17 @@ ColumnLayout {
         columns: 2
         columnSpacing: 16
         rowSpacing: 6
-        Label { text: qsTr("Start"); color: "#8b919a" }
+        Label { text: qsTr("Start"); color: theme.colors.muted }
         Label { text: panel.formatNumber(panel.feature.start || 0) }
-        Label { text: qsTr("End"); color: "#8b919a" }
+        Label { text: qsTr("End"); color: theme.colors.muted }
         Label { text: panel.formatNumber(panel.feature.end || 0) }
-        Label { text: qsTr("Strand"); color: "#8b919a" }
+        Label { text: qsTr("Strand"); color: theme.colors.muted }
         Label {
             text: panel.feature.strand > 0 ? qsTr("Forward (+)") : panel.feature.strand < 0 ? qsTr("Reverse (−)") : qsTr("None")
         }
-        Label { text: qsTr("Length"); color: "#8b919a" }
+        Label { text: qsTr("Length"); color: theme.colors.muted }
         Label { text: qsTr("%1 bp").arg(panel.formatNumber(panel.feature.length || 0)) }
-        Label { text: qsTr("Location"); color: "#8b919a" }
+        Label { text: qsTr("Location"); color: theme.colors.muted }
         Label {
             Layout.fillWidth: true
             text: panel.feature.location || ""
@@ -64,7 +64,7 @@ ColumnLayout {
     Label {
         visible: qualifierList.count > 0
         text: qsTr("Qualifiers")
-        color: "#8b919a"
+        color: theme.colors.muted
         Layout.topMargin: 6
     }
     ListView {
@@ -81,7 +81,7 @@ ColumnLayout {
             Label {
                 text: modelData.key
                 font.pixelSize: 12
-                color: "#8b919a"
+                color: theme.colors.muted
             }
             Label {
                 width: parent.width

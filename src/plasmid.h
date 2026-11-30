@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 // One stretch of a feature on the top strand: 0-based, end exclusive.
 struct Range {
@@ -45,6 +46,10 @@ struct Feature {
     int start() const { return ranges.isEmpty() ? 0 : ranges.first().start + 1; }
     int end() const { return ranges.isEmpty() ? 0 : ranges.last().end; }
     int length() const;
+    // The location text as the file wrote it, kept so a save does not turn
+    // `<1..>200` into `1..200` or `order()` into `join()`. Cleared when the
+    // range is edited, and then formatLocation() writes a new one.
+    QString sourceLocation;
     bool operator==(const Feature &other) const {
         return type == other.type && ranges == other.ranges && strand == other.strand &&
                qualifiers == other.qualifiers;
@@ -56,8 +61,26 @@ struct Feature {
 struct Problem {
     int line = 0;
     bool error = true;
+    // English, for the command line and the tests. source is the same text
+    // as a translation key, with args still separate, so the window can
+    // translate it again when the language changes.
     QString message;
+    const char *source = nullptr;
+    QStringList args;
 };
+
+// Fills message from source and args. A Qt error string (no source) is stored as-is.
+inline Problem makeProblem(int line, bool error, const char *source, const QStringList &args = {}) {
+    Problem problem;
+    problem.line = line;
+    problem.error = error;
+    problem.source = source;
+    problem.args = args;
+    problem.message = QString::fromUtf8(source);
+    for (const QString &arg : args)
+        problem.message = problem.message.arg(arg);
+    return problem;
+}
 
 struct Plasmid {
     QString name;

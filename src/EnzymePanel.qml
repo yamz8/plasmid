@@ -16,7 +16,7 @@ ColumnLayout {
     }
     Label {
         text: qsTr("%n sites on the map", "", backend.siteCount)
-        color: "#8b919a"
+        color: theme.colors.muted
     }
     Switch {
         text: qsTr("Single cutters only")
@@ -49,7 +49,7 @@ ColumnLayout {
             topPadding: 10
             bottomPadding: 2
             text: section
-            color: "#8b919a"
+            color: theme.colors.muted
             font.pixelSize: 12
         }
         delegate: ItemDelegate {
@@ -75,7 +75,7 @@ ColumnLayout {
                     text: modelData.site
                     font.family: "monospace"
                     font.pixelSize: 12
-                    color: "#8b919a"
+                    color: theme.colors.muted
                     Layout.fillWidth: true
                 }
                 Label {
@@ -83,7 +83,7 @@ ColumnLayout {
                     // map; the count says why.
                     visible: modelData.count > 0
                     text: qsTr("%n sites", "", modelData.count)
-                    color: modelData.count === 1 ? theme.accent : "#8b919a"
+                    color: modelData.count === 1 ? theme.accent : theme.colors.muted
                     font.pixelSize: 12
                 }
             }

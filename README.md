@@ -20,9 +20,11 @@ PNG come from the same C++ painter, so what you export is exactly what you see.
 - **Opens** GenBank, SnapGene (`.dna`) and FASTA through the desktop's file chooser, or by
   dropping a file on the window. Features with any location GenBank allows
   are read, including `join(2500..2686,1..100)` across the origin,
-  `complement(...)`, partial `<1..>200` ends and single bases. Problems are
+  `complement(...)`, partial `<1..>200` ends and single bases, and those
+  location texts are written back unchanged until you edit the range. Problems are
   reported in the window with their line number. The empty window lists the
   last nine files you opened, and has the pUC19 example one click away.
+  `T` marks the sequence circular or linear when the file did not say.
 - **Restriction sites** for 45 common enzymes (EcoRI, BamHI, HindIII, NotI,
   XhoI, BsaI, ...), found on both strands and across the origin. Show single
   cutters only, or every site, and switch enzymes on and off in the list,
@@ -42,17 +44,18 @@ PNG come from the same C++ painter, so what you export is exactly what you see.
 - **Circular or linear** view. Primers are drawn as thin barbed arrows, so
   they stand apart from the features they prime.
 
-It follows the Omarchy theme's accent and window rounding live, and the
-language picked under Setup > Language (English, Danish, German, French and
-Spanish so far).
+It follows the Omarchy theme live, light or dark, including the accent and
+window rounding, and the language picked under Setup > Language (English,
+Danish, German, French and Spanish so far).
 
 ## Keys
 
 | Key | Action |
 | --- | --- |
-| `Ctrl+O` | Open a GenBank or FASTA file |
+| `Ctrl+O` | Open a GenBank, SnapGene or FASTA file |
 | `1` … `9` | Open a recent file, from the empty window |
 | `Space` | Switch between circular and linear view |
+| `T` | Mark the sequence circular or linear |
 | `E` | Show or hide the enzyme list |
 | `/` | Search for a motif or primer |
 | `Enter` / `Shift+Enter` | Next or previous match while searching |

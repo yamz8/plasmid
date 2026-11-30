@@ -1,6 +1,7 @@
 #include "maplayout.h"
 
 #include <QBuffer>
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QFontMetricsF>
 #include <QHash>
@@ -325,7 +326,7 @@ QList<std::pair<QString, int>> siteLabels(const QList<MapSite> &sites) {
 }
 
 QString lengthText(int length) {
-    return QLocale().toString(length) + " bp";
+    return QCoreApplication::translate("MapLayout", "%1 bp").arg(QLocale().toString(length));
 }
 
 void layoutCircular(MapLayout &layout, const Plasmid &plasmid, const MapOptions &options) {
@@ -895,6 +896,7 @@ bool exportMap(const Plasmid &plasmid, const MapOptions &options, const QString 
         return false;
     }
     QSaveFile file(path);
+    file.setDirectWriteFallback(false);
     if (!file.open(QIODevice::WriteOnly)) {
         if (error)
             *error = file.errorString();
